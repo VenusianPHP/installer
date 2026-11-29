@@ -2,6 +2,7 @@
 
 use Laravel\Prompts\Key;
 use Laravel\Prompts\Prompt;
+use Venusian\Installer\Enums\FirstPartyExtension;
 use Venusian\Installer\Tests\Fakes\FakeHost;
 use Venusian\Installer\Tests\Fakes\FakeProcessRunner;
 use Venusian\Installer\Workflows\Extensions\ExtensionsFlow;
@@ -360,3 +361,75 @@ it('keeps the outcomes of extensions already installed when a later one throws',
 
     expect($shared['extension_results'])->toBe(['kqueue' => 'installed', 'multicurl' => 'failed (The process could not be started.)']);
 });
+
+const PKG_CONFIG = '/usr/bin/pkg-config';
+
+/**
+ * install:toolkit-ext's flow with one extension named, as `install:toolkit-ext raven` runs it.
+ *
+ * @param  list<string>  $keys
+ * @return array<string, mixed> The shared bag after the flow.
+ */
+function runToolkitExtension(FakeHost $host, FakeProcessRunner $runner, string $only, array $keys = [], bool $interactive = true): array
+{
+    Prompt::fake($keys);
+    $shared = ['interactive' => $interactive, 'output_callback' => null, 'extension_only' => $only];
+    (new ExtensionsFlow($host, $runner, FirstPartyExtension::toolkits(), ask: false))->run($shared);
+
+    return $shared;
+}
+
+function gstreamerHost(array $loaded = [], bool $pkg_config = true): FakeHost
+{
+    return new FakeHost(os: 'Linux', loaded: $loaded, executables: ['pie' => PIE, ...($pkg_config ? ['pkg-config' => PKG_CONFIG] : [])]);
+}
+
+it('offers gstreamer with raven when pkg-config finds GStreamer, and installs it when accepted', function () {
+    $runner = runner();
+
+    $shared = runToolkitExtension(gstreamerHost(), $runner, 'raven', [Key::ENTER]);
+
+    expect(Prompt::strippedContent())->toContain('Install gstreamer as well?')
+        ->and(Prompt::strippedContent())->toContain('GStreamer video for the gtk and raven toolkits. Selected: raven.')
+        ->and($runner->commands)->toContain([PKG_CONFIG, '--exists', FirstPartyExtension::GSTREAMER->pkgConfigModules()])
+        ->and($shared['extensions_selected'])->toBe(['php-io-extensions/raven:^0.11', 'php-io-extensions/gstreamer:^0.11'])
+        ->and($runner->on_terminal)->toBe([
+            [PHP, PIE, 'install', 'php-io-extensions/raven:^0.11', '--with-php-config='.PHP_CONFIG],
+            [PHP, PIE, 'install', 'php-io-extensions/gstreamer:^0.11', '--with-php-config='.PHP_CONFIG],
+        ])
+        ->and($shared['extension_results'])->toBe(['raven' => 'installed', 'gstreamer' => 'installed']);
+});
+
+it('installs gtk alone when gstreamer is declined', function () {
+    $shared = runToolkitExtension(gstreamerHost(), runner(), 'gtk', ['n', Key::ENTER]);
+
+    expect(Prompt::strippedContent())->toContain('Selected: gtk.')
+        ->and($shared['extension_results'])->toBe(['gtk' => 'installed']);
+});
+
+it('does not offer gstreamer when this PHP already loads it', function () {
+    $shared = runToolkitExtension(gstreamerHost(loaded: ['gstreamer']), runner(), 'raven');
+
+    expect(Prompt::strippedContent())->not->toContain('Install gstreamer as well?')
+        ->and($shared['extension_results'])->toBe(['raven' => 'installed']);
+});
+
+it('does not offer gstreamer when pkg-config does not find GStreamer 1.24.2, or there is no pkg-config', function (FakeHost $host, FakeProcessRunner $runner) {
+    $shared = runToolkitExtension($host, $runner, 'raven');
+
+    expect(Prompt::strippedContent())->not->toContain('Install gstreamer as well?')
+        ->and($shared['extension_results'])->toBe(['raven' => 'installed']);
+})->with([
+    'GStreamer missing' => fn () => [gstreamerHost(), runner([[PKG_CONFIG.' --exists', 1, '']])],
+    'no pkg-config' => fn () => [gstreamerHost(pkg_config: false), runner()],
+]);
+
+it('offers no companion on a non-interactive run or for an extension that has none', function (string $only, bool $interactive) {
+    $shared = runToolkitExtension(gstreamerHost(), runner(), $only, interactive: $interactive);
+
+    expect(Prompt::strippedContent())->not->toContain('as well?')
+        ->and($shared['extension_results'])->toBe([$only => 'installed']);
+})->with([
+    'raven, not interactive' => ['raven', false],
+    'qt' => ['qt', true],
+]);

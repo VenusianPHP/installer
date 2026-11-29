@@ -63,6 +63,14 @@ it('answers false and leaves no file when the download does not arrive', functio
         ->and(file_exists($target))->toBeFalse();
 });
 
+it('says whether a file or directory exists', function () {
+    (new Filesystem)->dumpFile("{$this->directory}/computer", 'x');
+
+    expect((new Host)->exists("{$this->directory}/computer"))->toBeTrue()
+        ->and((new Host)->exists($this->directory))->toBeTrue()
+        ->and((new Host)->exists("{$this->directory}/main"))->toBeFalse();
+});
+
 it('removes a file', function () {
     (new Filesystem)->dumpFile("{$this->directory}/pie", 'x');
 

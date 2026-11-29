@@ -26,7 +26,7 @@ class TopsideOfferNode extends Node
 
         $accepted = confirm(
             label: 'Install venusian/topside?',
-            hint: 'Windows, native widgets and views. Its config is published into config/.',
+            hint: 'Windows, native widgets and views. It sets the application up for them: routes, config, controllers and middleware.',
         );
 
         return $accepted ? null : 'Declined.';
@@ -40,6 +40,6 @@ class TopsideOfferNode extends Node
             return null;
         }
 
-        return 'install-topside';
+        return 'name-topside';
     }
 }

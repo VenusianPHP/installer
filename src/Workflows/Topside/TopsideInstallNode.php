@@ -9,9 +9,9 @@ use Venusian\Installer\Host;
 use Venusian\Installer\ProcessRunner;
 
 /**
- * Requires venusian/topside in the application, then publishes its config
- * through the application's own console, both under the PHP binary running
- * the installer.
+ * Requires venusian/topside in the application, then runs its install:topside
+ * through the application's own console with the names TopsideNamesNode
+ * asked for, both under the PHP binary running the installer.
  */
 class TopsideInstallNode extends Node
 {
@@ -28,6 +28,7 @@ class TopsideInstallNode extends Node
             'composer' => $shared['composer_command'],
             'directory' => $shared['directory'],
             'output_callback' => $shared['output_callback'] ?? null,
+            'names' => $shared['topside_names'],
         ];
     }
 
@@ -48,12 +49,17 @@ class TopsideInstallNode extends Node
             return ['installed' => false, 'outcome' => "composer require {$package} failed (exit code {$required})."];
         }
 
-        $published = $this->runner->run(
+        ['entry' => $entry, 'application' => $application, 'kernel' => $kernel] = $prep_res['names'];
+        $command = TopsidePackage::INSTALL_COMMAND->value;
+
+        $set_up = $this->runner->run(
             [
                 $this->host->phpBinary(),
                 SkeletonPackage::CONSOLE->value,
-                'vendor:publish',
-                '--tag='.TopsidePackage::CONFIG_TAG->value,
+                $command,
+                "--entry={$entry}",
+                "--application={$application}",
+                "--kernel={$kernel}",
                 '--no-interaction',
             ],
             $prep_res['directory'],
@@ -62,9 +68,9 @@ class TopsideInstallNode extends Node
 
         return [
             'installed' => true,
-            'outcome' => $published === 0
-                ? 'installed, config published'
-                : "installed, but publishing its config failed (exit code {$published})",
+            'outcome' => $set_up === 0
+                ? "installed, {$entry} runs App\\{$application} ({$kernel})"
+                : "installed, but {$command} failed (exit code {$set_up})",
         ];
     }
 

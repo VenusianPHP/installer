@@ -74,6 +74,6 @@ class ExtensionSelectNode extends Node
         }
 
         $shared['extensions_selected'] = $exec_res;
-        return 'install-extensions';
+        return 'offer-companions';
     }
 }

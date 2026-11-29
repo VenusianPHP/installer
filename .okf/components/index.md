@@ -12,7 +12,7 @@ Public surface of `venusian/installer`.
 
 * [NewApplicationCommand](new-application-command.md) - `new` command; arg `name`; callout outcomes; exit codes.
 * [InstallExtensionCommand and InstallToolkitExtensionCommand](install-extension-command.md) - `install:ext {ext?}` (epoll, kqueue, multicurl), `install:toolkit-ext {ext?}` (appkit, gtk, qt, raven).
-* [InstallSdkCommand and ToolCommands](install-sdk-command.md) - removed in 0.11.0. (`deprecated`)
+* [InstallSdkCommand and ToolCommands](install-sdk-command.md) - `install:sdk` (venusian/build) and the commands of installed `venusian-tool` packages.
 * [ComposerProjectCreator](composer-project-creator.md) - removed in 0.11.0. (`deprecated`)
 * [ProcessRunner](process-runner.md) - Process exit-code / stdout helper.
 * [Host](host.md) - The machine and the PHP binary running the installer.
@@ -21,5 +21,5 @@ Public surface of `venusian/installer`.
 * [PackagistReleaseWatcher](packagist-release-watcher.md) - Packagist self-update offer.
 * [ResolveDirectory](resolve-directory.md) - Directory argument → path.
 * [PrepareSharedBag](prepare-shared-bag.md) - Initial PocketFlow shared bag.
-* [Enums](enums.md) - Skeleton, Topside, first-party extension, toolkit, PIE, installer package, and release-channel enums.
+* [Enums](enums.md) - Skeleton, Topside, build, first-party extension, toolkit, PIE, installer package, and release-channel enums.
 * [Application](application.md) - Symfony Console app wrapping the watcher.

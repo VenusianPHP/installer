@@ -28,7 +28,7 @@ sources:
 | Piece | Value |
 |-------|-------|
 | Argument | `ext` — optional — extension name; omit for the list |
-| Catalog | `install:ext`: `FirstPartyExtension::core()` (epoll, kqueue, multicurl). `install:toolkit-ext`: `FirstPartyExtension::toolkits()` (appkit — macOS only — gtk, qt, raven) |
+| Catalog | `install:ext`: `FirstPartyExtension::core()` (epoll, kqueue, multicurl). `install:toolkit-ext`: `FirstPartyExtension::toolkits()` (appkit — macOS only — gtk, qt, raven); with gtk or raven selected, gstreamer is offered as well when pkg-config finds GStreamer 1.24.2 and PHP does not load it |
 | Flow | `new ExtensionsFlow(catalog: static::catalog(), ask: false, preselect: false)`; the constructor takes a flow for tests |
 | Bag | `interactive`, `extension_only` (the argument), `output_callback` |
 

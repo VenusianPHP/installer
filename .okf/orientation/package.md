@@ -1,7 +1,7 @@
 ---
 type: Orientation
 title: Package
-description: venusian/installer 0.11.0 — global Composer CLI that scaffolds Venusian PHP applications, then offers the PHP extensions, Topside and the toolkit SDKs.
+description: venusian/installer 0.11.1 — global Composer CLI that scaffolds Venusian PHP applications, then offers the PHP extensions, Topside and the toolkit SDKs.
 resource: composer.json
 tags: [orientation, installer, venusian, 0.11]
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-24T00:00:00Z" }
@@ -23,22 +23,22 @@ sources:
 
 # What it is
 
-Composer package `venusian/installer` at **0.11.0** — a globally installable Symfony Console CLI whose bin is `bin/venusian`. Successor of `scrapyard-io/installer`.[^composer][^bin]
+Composer package `venusian/installer` at **0.11.1** — a globally installable Symfony Console CLI whose bin is `bin/venusian`. Successor of `scrapyard-io/installer`.[^composer][^bin]
 
 | Field | Value |
 |-------|-------|
 | Name | `venusian/installer`[^composer] |
-| Version | `0.11.0`[^composer] |
+| Version | `0.11.1`[^composer] |
 | PHP | `^8.4\|^8.5\|^8.6`[^composer] |
 | Namespace | `Venusian\Installer\` → `src/`[^composer] |
 | Bin | `bin/venusian`[^composer][^bin] |
-| Commands | `new`, `install:ext`, `install:toolkit-ext` |
+| Commands | `new`, `install:ext`, `install:toolkit-ext`, `install:sdk` |
 | Role | Scaffold a Venusian app via `composer create-project`, offer epoll/kqueue/multicurl through PIE, then venusian/topside and the toolkit SDKs — every process under the PHP binary running the installer |
-| Skeleton | `venusian/venusian:^0.11.1` (`SkeletonPackage::VENUSIAN`)[^skeleton][^enums-test] |
+| Skeleton | `venusian/venusian:^0.11.4` (`SkeletonPackage::VENUSIAN`)[^skeleton][^enums-test] |
 
 `.gitattributes` marks `/tests`, `/phpunit.xml`, `/.github`, `/.okf`, `/AGENTS.md`, `/CHANGELOG.md` `export-ignore`. No `CHANGELOG.md` in the tree.
 
-venusian/build (`install:sdk`, the `venusian-tool` command discovery) is decoupled from 0.11.0; see the deprecated [InstallSdkCommand](/components/install-sdk-command.md).
+`install:sdk` installs venusian/build globally and `bin/venusian` adds the commands of installed `venusian-tool` packages; see [InstallSdkCommand](/components/install-sdk-command.md).
 
 # Requires
 
@@ -56,30 +56,31 @@ Does **not** require `venusian/framework`, `venusian/topside` or any adapter: th
 
 - Not a Voyager domain under `src/Voyager/*`. Framework architecture belongs in `venusian/framework` OKF.
 - Not the PsySH REPL. That is `venusian/probe` (`computer probe`).
-- Not the application skeleton. `new` installs `venusian/venusian:^0.11.1`.[^skeleton][^enums-test]
+- Not the application skeleton. `new` installs `venusian/venusian:^0.11.4`.[^skeleton][^enums-test]
 
 # Key files
 
 | Path | Role |
 |------|------|
-| `bin/venusian` | Console entry (`Application` 0.11.0 + three commands); version equals `composer.json` (`BinaryTest`) |
+| `bin/venusian` | Console entry (`Application` 0.11.1 + four commands); version equals `composer.json` (`BinaryTest`) |
 | `src/Console/Application.php` | `doRun` → Packagist self-update offer |
-| `src/Console/Commands/` | `new`, `install:ext`, `install:toolkit-ext` |
+| `src/Console/Commands/` | `new`, `install:ext`, `install:toolkit-ext`, `install:sdk` |
 | `src/Workflows/NewApplication/` | `NewApplicationFlow` and its nodes |
 | `src/Workflows/Extensions/` | `ExtensionsFlow` and its six nodes |
 | `src/Workflows/Topside/` | Topside and toolkit SDK nodes |
-| `src/Enums/` | Skeleton, Topside, extensions, toolkits, PIE, installer package, release channel |
+| `src/Tools/` | `ToolCommands`: command classes of installed `venusian-tool` packages |
+| `src/Enums/` | Skeleton, Topside, build, extensions, toolkits, PIE, installer package, release channel |
 | `src/Host.php` | The machine and the running PHP binary |
 | `src/Prompts/` | `ChecklistPrompt`: multi-select with disabled rows |
 | `tests/` | Pest v4 specs (`pestphp/pest` `^4` in `require-dev`) |
 
-# Tree (measured 2026-11-24)
+# Tree (measured 2026-11-28)
 
 | Item | Measured |
 |------|----------|
-| `src/**/*.php` | 35 files |
-| `src/Enums/` | 7 backed enums, all cases FULLY UPPERCASE; no `const` in `src/` |
-| `tests/**/*Test.php` | 15 Pest spec files, 109 `it()` cases; `tests/Fakes/` holds 2 test doubles |
+| `src/**/*.php` | 43 files |
+| `src/Enums/` | 10 backed enums, all cases FULLY UPPERCASE; no `const` in `src/` |
+| `tests/**/*Test.php` | 17 Pest spec files, 130 `it()` cases; `tests/Fakes/` holds 2 test doubles |
 | `bin/` | `bin/venusian` only |
 | Root docs | `README.md`, `SECURITY.md`, `AGENTS.md`, `CLAUDE.md` → `AGENTS.md` |
 | CI | `.github/workflows/tests.yml` — PHP `8.4` and `8.5`, `vendor/bin/pest`, `actions/checkout@v7` |

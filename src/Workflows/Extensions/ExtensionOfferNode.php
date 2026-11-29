@@ -3,6 +3,7 @@
 namespace Venusian\Installer\Workflows\Extensions;
 
 use ProjectSaturnStudios\PocketFlow\Node;
+use Venusian\Installer\Actions\ResolveExtensionState;
 use Venusian\Installer\Enums\FirstPartyExtension;
 use Venusian\Installer\Host;
 use function Laravel\Prompts\confirm;
@@ -122,44 +123,17 @@ class ExtensionOfferNode extends Node
     }
 
     /**
-     * Why the extension cannot be installed here, or null when it can: the
-     * operating system, then whether this PHP already loads it, then what
-     * Packagist lists on its line. A tagged release installs as the enum's
-     * value; with none, the line's development branch (0.11.x-dev) installs
-     * instead; with neither, the extension cannot be installed. Packagist is
-     * asked only for an extension that got that far, and an unanswered
-     * question leaves the value as the token: PIE asks again and reports
-     * what it finds.
+     * Why the extension cannot be installed here, or null when it can; keeps
+     * what `pie install` takes for an installable one.
      */
     private function state(FirstPartyExtension $extension): ?string
     {
-        $reason = $extension->unsupportedOn($this->host->osFamily())
-            ?? ($this->host->loaded($extension->extension()) ? 'installed' : null);
+        [$reason, $token] = ResolveExtensionState::run($this->host, $extension);
 
-        if(!is_null($reason)) {
-            return $reason;
+        if(!is_null($token)) {
+            $this->tokens[$extension->value] = $token;
         }
 
-        $this->tokens[$extension->value] = $extension->value;
-        $releases = $this->host->releases($extension->package());
-
-        if(is_null($releases)) {
-            return null;
-        }
-
-        foreach ($releases as $version) {
-            if(preg_match('/^'.preg_quote($extension->line(), '/').'\.\d+$/', $version) === 1) {
-                return null;
-            }
-        }
-
-        if(in_array("{$extension->line()}.x-dev", $releases, true)) {
-            $this->tokens[$extension->value] = $extension->developmentToken();
-            return null;
-        }
-
-        unset($this->tokens[$extension->value]);
-
-        return "not on Packagist at {$extension->line()}";
+        return $reason;
     }
 }

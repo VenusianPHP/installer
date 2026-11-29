@@ -32,7 +32,7 @@ venusian new example-app
 `name` may be a directory name (created under the current directory), `.` for the current directory, or an absolute path. The installer finds `composer` and runs:
 
 ```bash
-composer create-project venusian/venusian:^0.11.1 <directory> --remove-vcs --prefer-dist
+composer create-project venusian/venusian:^0.11.4 <directory> --remove-vcs --prefer-dist
 ```
 
 The skeleton's Composer hooks then copy `.env.example` to `.env`, write an `APP_KEY`, create `database/database.sqlite`, and discover packages. Run your first sketch:
@@ -86,14 +86,20 @@ php pie install php-io-extensions/kqueue:^0.11 --with-php-config=/path/to/that/p
 
 ### Topside and toolkit SDKs
 
-Next, the installer asks whether to install [Venusian Topside](https://github.com/VenusianPHP/topside), the visual output framework. Yes runs, in the application:
+Next, the installer asks whether to install [Venusian Topside](https://github.com/VenusianPHP/topside), the visual output framework. Yes asks three more questions:
+
+- what to call the entry script (`main`)
+- what to call the main application class (`MainApplication`)
+- whether it extends `ApplicationKernel` or `ToolkitApplication` (the default)
+
+A name the application already has is refused at the prompt. Then, in the application, it runs:
 
 ```bash
 composer require venusian/topside:^0.11
-php computer vendor:publish --tag=surface-config
+php computer install:topside --entry=main --application=MainApplication --kernel=ToolkitApplication --no-interaction
 ```
 
-which publishes `config/toolkits.php` and `config/main.presentation.php`.
+with your answers. `install:topside` copies `routes/navigation.php`, creates `resources/`, `app/Main/Controllers` and `app/Main/Middleware`, publishes `config/toolkits.php` and `config/main.presentation.php`, renames the entry script and main application, and adds the `toolkit` mode to `app/Providers/AppShellServiceProvider.php`.
 
 Then it asks whether to install toolkit SDKs. Yes shows the four toolkits Topside draws with, nothing selected; selecting none is fine:
 
@@ -104,7 +110,9 @@ Then it asks whether to install toolkit SDKs. Yes shows the four toolkits Topsid
 | qt | [qt](https://packagist.org/packages/php-io-extensions/qt) | `jovian/venusian-qt` | Linux, macOS |
 | raven | [raven](https://packagist.org/packages/php-io-extensions/raven) | `jovian/venusian-raven` | Linux, macOS |
 
-For each toolkit selected, the installer builds its extension through PIE, exactly as above, skipping one your PHP already loads, then runs `composer require jovian/venusian-<toolkit>:^0.11`. An adapter is required only once its extension loads, since Composer refuses it otherwise; the summary says which toolkits were installed and why any were not. Some toolkits build against system libraries (GTK 4, Qt 6); PIE reports what is missing.
+For each toolkit selected, the installer builds its extension through PIE, exactly as above, skipping one your PHP already loads, then runs `composer require jovian/venusian-<toolkit>:^0.11`.
+
+With gtk or raven selected, it also offers [gstreamer](https://packagist.org/packages/php-io-extensions/gstreamer), the extension their `gstreamer` video driver plays through. The offer appears only when `pkg-config` finds GStreamer 1.24.2 or newer (on macOS `brew install gstreamer`; on Debian `apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-good`) and your PHP does not load ext-gstreamer already. Once ext-gstreamer loads, it runs `composer require jovian/venusian-gstreamer:^0.11.0`. `venusian install:toolkit-ext` makes the same offer. An adapter is required only once its extension loads, since Composer refuses it otherwise; the summary says which toolkits were installed and why any were not. Some toolkits build against system libraries (GTK 4, Qt 6); PIE reports what is missing.
 
 ```mermaid
 flowchart TD
@@ -125,14 +133,18 @@ flowchart TD
     K -- some selected --> L[pie install, once per extension]
     L --> T{"Install venusian/topside?"}
     T -- no, or not interactive --> F[Installation Successful]
-    T -- yes --> U[composer require venusian/topside,<br>vendor:publish --tag=surface-config]
+    T -- yes --> S[Entry script, main application<br>and its kernel]
+    S --> U[composer require venusian/topside,<br>install:topside]
     U -- require failed --> F
     U --> V{"Install toolkit SDKs?"}
     V -- no --> F
     V -- yes --> W[Select toolkits]
     W -- none selected --> F
-    W -- some selected --> X[pie install each toolkit's extension]
-    X --> Y[composer require jovian/venusian-toolkit,<br>for each whose extension loads]
+    W -- some selected --> G2{"gtk or raven selected,<br>GStreamer found,<br>ext-gstreamer not loaded?"}
+    G2 -- yes --> G3{"Install gstreamer as well?"}
+    G2 -- no --> X
+    G3 --> X[pie install each toolkit's extension,<br>and gstreamer when accepted]
+    X --> Y[composer require jovian/venusian-toolkit,<br>for each whose extension loads,<br>then jovian/venusian-gstreamer once ext-gstreamer loads]
     Y --> F
 ```
 
@@ -152,6 +164,18 @@ The list shows every extension of the command. A row is disabled, with its reaso
 These commands install the extension only, not a toolkit's adapter: add that to an application with `composer require jovian/venusian-<toolkit>`.
 
 Without a terminal, name the extension: `venusian install:ext multicurl --no-interaction`. Each command exits 0 when everything asked for is installed or there was nothing to install, and 1 otherwise.
+
+### Build tooling
+
+`venusian install:sdk` installs [`venusian/build`](https://github.com/VenusianPHP/build) globally through Composer, run under the PHP binary running `venusian`. The installer picks up any installed package of Composer type `venusian-tool` and adds the commands it declares under `extra.venusian.commands`, so after `install:sdk` the installer has `build`:
+
+```bash
+venusian install:sdk
+cd example-app
+venusian build
+```
+
+See venusian/build's README for what `build` does.
 
 ### Updates
 

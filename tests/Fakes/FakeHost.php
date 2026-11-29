@@ -24,6 +24,7 @@ class FakeHost extends Host
      * @param  array<string, string>  $executables  Name => path.
      * @param  list<string>  $unreleased  Packagist package names.
      * @param  list<string>  $absent  Packagist package names.
+     * @param  list<string>  $files  Paths that exist.
      */
     public function __construct(
         public string $php = '/opt/php/bin/php',
@@ -39,6 +40,7 @@ class FakeHost extends Host
         public string $prefix = '/opt/php',
         public int $version_id = 80427,
         public bool $zts = false,
+        public array $files = [],
     ) {}
 
     /**
@@ -116,6 +118,11 @@ class FakeHost extends Host
         $this->downloads[] = [$url, $path];
 
         return $this->downloads_arrive;
+    }
+
+    public function exists(string $path): bool
+    {
+        return in_array($path, $this->files, true);
     }
 
     public function remove(string $path): void

@@ -1,18 +1,31 @@
 <?php
 
+use Venusian\Installer\Enums\BuildPackage;
 use Venusian\Installer\Enums\InstallerPackage;
 use Venusian\Installer\Enums\InstallerReleaseChannel;
+use Venusian\Installer\Enums\MainKernel;
 use Venusian\Installer\Enums\SkeletonPackage;
 use Venusian\Installer\Enums\TopsidePackage;
 
-it('pins SkeletonPackage::VENUSIAN to venusian/venusian:^0.11.1 and names its console', function () {
-    expect(SkeletonPackage::VENUSIAN->value)->toBe('venusian/venusian:^0.11.1')
-        ->and(SkeletonPackage::CONSOLE->value)->toBe('computer');
+it('pins SkeletonPackage::VENUSIAN to venusian/venusian:^0.11.4 and names its console, entry script and main application', function () {
+    expect(SkeletonPackage::VENUSIAN->value)->toBe('venusian/venusian:^0.11.4')
+        ->and(SkeletonPackage::CONSOLE->value)->toBe('computer')
+        ->and(SkeletonPackage::ENTRY->value)->toBe('main')
+        ->and(SkeletonPackage::APPLICATION->value)->toBe('MainApplication');
 });
 
-it('pins Topside to its 0.11 line and names its config tag', function () {
+it('pins Topside to its 0.11 line and names its install command', function () {
     expect(TopsidePackage::COMPOSER->value)->toBe('venusian/topside:^0.11')
-        ->and(TopsidePackage::CONFIG_TAG->value)->toBe('surface-config');
+        ->and(TopsidePackage::INSTALL_COMMAND->value)->toBe('install:topside');
+});
+
+it('pins venusian/build to its 0.11 line and names the Composer type the installer discovers', function () {
+    expect(BuildPackage::COMPOSER->value)->toBe('venusian/build:^0.11')
+        ->and(BuildPackage::TOOL_TYPE->value)->toBe('venusian-tool');
+});
+
+it('names the two kernels install:topside --kernel takes', function () {
+    expect(array_column(MainKernel::cases(), 'value'))->toBe(['ApplicationKernel', 'ToolkitApplication']);
 });
 
 it('exposes every InstallerPackage case value', function () {

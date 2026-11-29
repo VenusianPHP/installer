@@ -34,6 +34,7 @@ Everything the flows ([ExtensionsFlow](/core/extensions-flow.md), [node orchestr
 | `home()` | `HOME`; `null` when unset or empty |
 | `find($name, $extra_directories)` | Symfony `ExecutableFinder`: `PATH`, then the extra directories; `null` on a miss |
 | `download($url, $path)` | Creates the directory, copies the URL to the path, `chmod 0755`. `false` on any I/O failure, and no file is left |
+| `exists($path)` | `file_exists()`: a file or directory is there |
 | `remove($path)` | Deletes the file |
 | `releases($package)` | Versions Packagist lists (`repo.packagist.org/p2`, tagged file then `~dev` file), leading `v` stripped; `[]` on 404; `null` when Packagist cannot be asked. No Pest test: the suite uses no network, `FakeHost` overrides it |
 

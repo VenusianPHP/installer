@@ -55,6 +55,9 @@ PieFinderNode ──"install-pie"──> PieInstallNode ── declined / no hom
         |  "select-extensions"          |  "select-extensions"
         v  <────────────────────────────┘
 ExtensionSelectNode ── none selected: stop  (no list with pick: false)
+        |  "offer-companions"
+        v
+CompanionOfferNode
         |  "install-extensions"
         v
 ExtensionInstallNode
@@ -71,12 +74,14 @@ A stop = `post()` returns `null` and writes `$shared['extensions_note']`.
 | `PieFinderNode` | `Host::find('pie', [~/.local/bin])`, then `[php, pie, '--version']` must print `(PIE)` | `pie_binary` |
 | `PieInstallNode` | Asks, downloads `PiePackage::PHAR_URL` to `~/.local/bin/pie`, runs `[php, pie, 'self-verify']`; removes a copy that fails | `pie_binary` |
 | `ExtensionSelectNode` | [ChecklistPrompt](/components/checklist-prompt.md): the catalog listed, non-installable rows disabled with their reason, installable rows pre-selected when `preselect`. With `pick: false`, no list: every installable row | `extensions_selected` (values) |
+| `CompanionOfferNode` | For each companion of the selection not selected itself (`FirstPartyExtension::companions()`: gstreamer with gtk or raven), on an interactive run: its state (`ResolveExtensionState`, as `ExtensionOfferNode` works it out; already loaded → not offered), then, when it names `pkgConfigModules()`, `[pkg-config, '--exists', modules]` must pass (no `pkg-config` → not offered); then `confirm('Install {name} as well?')` | `extensions_selected` and `extension_tokens` with each accepted companion |
 | `ExtensionInstallNode` | Per selection: `[php, pie, 'install', value, '--with-php-config=…']` on the caller's terminal, then `[php, '--ri', name]` | `extension_results` (name → outcome) |
 
 `php` = `Host::phpBinary()` = `PHP_BINARY`. PIE targets the PHP that runs it, so every PIE call is made through that binary.[^nodes][^pie]
 
 # Rules
 
+* **Companions** are never rows of a list: they are offered after the selection, only for what was selected, and only when their library is there. ext-gstreamer builds against GStreamer 1.24.2 (`gstreamer-1.0`, `-app`, `-video`, `-audio`, `-pbutils`), as its config.m4 checks.
 * **Order**: nothing-installable is checked before interactivity; a machine with everything installed is never asked anything.
 * **Releases**: Packagist is asked only for an extension the OS allows and PHP does not load. Tagged `0.11.N` → token is the enum value (`pkg:^0.11`). No tag but a `0.11.x-dev` branch → token `pkg:0.11.x-dev`, the row ends `[0.11.x-dev]`, the outcome reads `installed (0.11.x-dev)`. Neither → disabled. No answer (offline, error) → token is the enum value; PIE then reports what it finds. Queried 2026-11-24: all seven tagged on 0.11 (epoll, kqueue, raven 0.11.0; multicurl 0.11.1; appkit, gtk, qt 0.11.2).
 * **Non-interactive**: PIE is never downloaded; `install:ext` without a name ends asking for one.

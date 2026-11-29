@@ -10,7 +10,7 @@ use Venusian\Installer\ProcessRunner;
 
 /**
  * Offers first-party PHP extensions and installs the chosen ones through
- * PIE. A flow of its own, so it can run as one node of a larger flow.
+ * PIE, with their companions when accepted (gstreamer with gtk or raven). A flow of its own, so it can run as one node of a larger flow.
  *
  * Reads from the bag: `interactive`, `output_callback`, and `extension_only`
  * (an extension name: install that one, show no list).
@@ -45,6 +45,7 @@ class ExtensionsFlow extends Flow
         $pie_finder_node = new PieFinderNode($host, $runner);
         $pie_install_node = new PieInstallNode($host, $runner);
         $select_node = new ExtensionSelectNode($preselect, $pick);
+        $companion_node = new CompanionOfferNode($host, $runner);
         $install_node = new ExtensionInstallNode($host, $runner);
 
         $offer_node->next($php_config_node, 'find-php-config');
@@ -52,7 +53,8 @@ class ExtensionsFlow extends Flow
         $pie_finder_node->next($select_node, 'select-extensions');
         $pie_finder_node->next($pie_install_node, 'install-pie');
         $pie_install_node->next($select_node, 'select-extensions');
-        $select_node->next($install_node, 'install-extensions');
+        $select_node->next($companion_node, 'offer-companions');
+        $companion_node->next($install_node, 'install-extensions');
 
         parent::__construct($offer_node);
     }

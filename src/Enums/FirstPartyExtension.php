@@ -15,6 +15,7 @@ enum FirstPartyExtension: string
     case GTK = 'php-io-extensions/gtk:^0.11';
     case QT = 'php-io-extensions/qt:^0.11';
     case RAVEN = 'php-io-extensions/raven:^0.11';
+    case GSTREAMER = 'php-io-extensions/gstreamer:^0.11';
 
     /**
      * The ones the framework itself picks up when loaded: what `new` and
@@ -35,6 +36,32 @@ enum FirstPartyExtension: string
     public static function toolkits(): array
     {
         return [self::APPKIT, self::GTK, self::QT, self::RAVEN];
+    }
+
+    /**
+     * The extensions offered along with this one when it is selected: the
+     * gtk and raven toolkits play video through GStreamer.
+     *
+     * @return list<self>
+     */
+    public function companions(): array
+    {
+        return match ($this) {
+            self::GTK, self::RAVEN => [self::GSTREAMER],
+            default => [],
+        };
+    }
+
+    /**
+     * The pkg-config modules the extension builds against, when it is offered
+     * only once they are there; null when it is offered without asking.
+     */
+    public function pkgConfigModules(): ?string
+    {
+        return match ($this) {
+            self::GSTREAMER => 'gstreamer-1.0 >= 1.24.2 gstreamer-app-1.0 >= 1.24.2 gstreamer-video-1.0 >= 1.24.2 gstreamer-audio-1.0 >= 1.24.2 gstreamer-pbutils-1.0 >= 1.24.2',
+            default => null,
+        };
     }
 
     /**
@@ -87,6 +114,7 @@ enum FirstPartyExtension: string
             self::GTK => 'GTK 4 windows and controls',
             self::QT => 'Qt 6 windows and controls',
             self::RAVEN => 'Raven windows and controls',
+            self::GSTREAMER => 'GStreamer video for the gtk and raven toolkits',
         };
     }
 
@@ -101,7 +129,7 @@ enum FirstPartyExtension: string
         return match ($this) {
             self::EPOLL => $os_family === 'Linux' ? null : 'Linux only',
             self::KQUEUE, self::APPKIT => $os_family === 'Darwin' ? null : 'macOS only',
-            self::GTK, self::QT, self::RAVEN => in_array($os_family, ['Linux', 'Darwin'], true) ? null : 'Linux and macOS only',
+            self::GTK, self::QT, self::RAVEN, self::GSTREAMER => in_array($os_family, ['Linux', 'Darwin'], true) ? null : 'Linux and macOS only',
             self::MULTICURL => $os_family === 'Windows' ? 'not on Windows' : null,
         };
     }

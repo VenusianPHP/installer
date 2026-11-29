@@ -50,7 +50,7 @@ ProjectCreationNode ── non-zero exit: null, flow stops
 ExtensionsFlow   (a Flow run as one node; always returns "offer-topside")
         |  "offer-topside"
         v
-TopsideOfferNode → TopsideInstallNode → ToolkitOfferNode → ToolkitSelectNode → ToolkitInstallNode
+TopsideOfferNode → TopsideNamesNode → TopsideInstallNode → ToolkitOfferNode → ToolkitSelectNode → ToolkitInstallNode
 ```
 
 [ExtensionsFlow](extensions-flow.md) = the extension step. [Topside flow](topside-flow.md) = Topside and the toolkit SDKs. Everything after `ProjectCreationNode` is optional: each step ends with a note in the bag and the application stays.
@@ -104,7 +104,7 @@ Sets `$shared['directory']`, returns `'find-composer'`.[^start][^flow-test]
 Runs through `ProcessRunner`:[^create][^flow-test]
 
 ```
-[...composer_command, 'create-project', 'venusian/venusian:^0.11.1', directory, '--remove-vcs', '--prefer-dist']
+[...composer_command, 'create-project', 'venusian/venusian:^0.11.4', directory, '--remove-vcs', '--prefer-dist']
 ```
 
 with `output_callback`. `$shared['success'] = ($exit === 0)`.

@@ -161,6 +161,11 @@ class Host
         return array_map(fn (array $version): string => ltrim((string) $version['version'], 'v'), array_values($versions));
     }
 
+    public function exists(string $path): bool
+    {
+        return file_exists($path);
+    }
+
     public function remove(string $path): void
     {
         (new Filesystem)->remove($path);

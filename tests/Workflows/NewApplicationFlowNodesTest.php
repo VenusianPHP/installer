@@ -59,7 +59,7 @@ it('creates the skeleton project with the composer command and returns offer-ext
         '/opt/php/bin/php',
         '/usr/bin/composer',
         'create-project',
-        'venusian/venusian:^0.11.1',
+        'venusian/venusian:^0.11.4',
         '/tmp/demo',
         '--remove-vcs',
         '--prefer-dist',

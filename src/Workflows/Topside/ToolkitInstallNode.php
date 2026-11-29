@@ -5,6 +5,7 @@ namespace Venusian\Installer\Workflows\Topside;
 use ProjectSaturnStudios\PocketFlow\Node;
 use Venusian\Installer\Enums\FirstPartyExtension;
 use Venusian\Installer\Enums\Toolkit;
+use Venusian\Installer\Enums\VideoPackage;
 use Venusian\Installer\Host;
 use Venusian\Installer\ProcessRunner;
 use Venusian\Installer\Workflows\Extensions\ExtensionsFlow;
@@ -14,7 +15,9 @@ use Venusian\Installer\Workflows\Extensions\ExtensionsFlow;
  * the extension flow with no list (one already loaded is left alone), then
  * each adapter with `composer require`. An adapter is required only once
  * every extension it needs loads in the PHP binary running the installer,
- * since its composer.json requires them.
+ * since its composer.json requires them. The extension flow offers gstreamer
+ * with gtk or raven; a video package is then required once its extension
+ * loads and the adapter of a toolkit it plays for is installed.
  */
 class ToolkitInstallNode extends Node
 {
@@ -38,7 +41,7 @@ class ToolkitInstallNode extends Node
 
     /**
      * @return array{results: array<string, string>, extensions: array<string, mixed>}
-     *         Toolkit name => outcome, and the extension flow's bag.
+     *         Toolkit or video package name => outcome, and the extension flow's bag.
      */
     public function exec(mixed $prep_res): mixed
     {
@@ -88,7 +91,50 @@ class ToolkitInstallNode extends Node
                 : "not installed: composer require {$toolkit->package()} failed (exit code {$exit})";
         }
 
+        foreach (VideoPackage::cases() as $video) {
+            $outcome = $this->installVideo($video, $results, $extensions, $prep_res);
+
+            if(!is_null($outcome)) {
+                $results[$video->key()] = $outcome;
+            }
+        }
+
         return ['results' => $results, 'extensions' => $extensions];
+    }
+
+    /**
+     * Requires the video package when a toolkit it plays for was installed and
+     * its extension loads. Null when there is nothing to say: no such toolkit,
+     * or its extension neither loads nor was installed in this run.
+     *
+     * @param  array<string, string>  $results
+     * @param  array<string, mixed>  $extensions
+     * @param  array<string, mixed>  $prep_res
+     */
+    private function installVideo(VideoPackage $video, array $results, array $extensions, array $prep_res): ?string
+    {
+        $played = array_filter($video->toolkits(), fn (Toolkit $toolkit): bool => ($results[$toolkit->key()] ?? null) === 'installed');
+        $name = $video->extension()->extension();
+
+        if($played === []) {
+            return null;
+        }
+
+        if(!$this->runner->succeeds([$this->host->phpBinary(), '--ri', $name])) {
+            $why = $extensions['extension_results'][$name] ?? null;
+
+            return is_null($why) ? null : "not installed: ext-{$name} ({$why})";
+        }
+
+        $exit = $this->runner->run(
+            [...$prep_res['composer'], 'require', $video->value, '--no-interaction'],
+            $prep_res['directory'],
+            $prep_res['output_callback'],
+        );
+
+        return $exit === 0
+            ? 'installed'
+            : "not installed: composer require {$video->package()} failed (exit code {$exit})";
     }
 
     public function post(mixed &$shared, mixed $prep_res, mixed $exec_res): mixed

@@ -1,5 +1,13 @@
 # Directory Update Log
 
+## 2026-11-28
+
+* **Update**: installer **0.11.1** — [InstallSdkCommand and ToolCommands](components/install-sdk-command.md) return: `install:sdk` runs `[...Host::phpCommand(composer), 'global', 'require', 'venusian/build:^0.11', '--no-interaction']`, `bin/venusian` adds the commands of installed `venusian-tool` packages. [Enums](components/enums.md) — `BuildPackage`. [package](orientation/package.md), [application](components/application.md) — version and command list.
+* **Update**: [package](orientation/package.md), [enums](components/enums.md), [node orchestration](core/node-orchestration.md), [new application](playbooks/new-application.md) — skeleton pin `venusian/venusian:^0.11.4`: the first release whose `main` runs the main application (`handleApplication($argv)`), which `install:topside` renames.
+* **Update**: [ExtensionsFlow](core/extensions-flow.md), [Topside flow](core/topside-flow.md), [Enums](components/enums.md), [install-extension-command](components/install-extension-command.md) — `FirstPartyExtension::GSTREAMER`, `companions()`, `pkgConfigModules()`; `CompanionOfferNode` offers gstreamer with gtk or raven when pkg-config finds GStreamer 1.24.2 and PHP does not load it; `ResolveExtensionState` (the Packagist state check, shared with `ExtensionOfferNode`); `VideoPackage::GSTREAMER`, required by the toolkit step once ext-gstreamer loads and a gtk or raven adapter is in.
+* **Rename**: [Topside flow](core/topside-flow.md), [Enums](components/enums.md), [new application](playbooks/new-application.md) — Topside's command is `install:topside` (`TopsidePackage::INSTALL_COMMAND`); `TopsideInstallNode` runs it after `composer require venusian/topside`, from the flow, not from a Composer script.
+* **Update**: [Topside flow](core/topside-flow.md), [Node orchestration](core/node-orchestration.md), [new application](playbooks/new-application.md) — `TopsideNamesNode` asks the entry script's and main application's names and what it extends, checked as Topside's `install:surface` checks them; `TopsideInstallNode` runs `install:surface --entry --application --kernel` in place of `vendor:publish --tag=surface-config`. [Enums](components/enums.md) — `SkeletonPackage::ENTRY`, `APPLICATION`; `TopsidePackage::INSTALL_COMMAND` replaces `CONFIG_TAG`; `MainKernel`. [Host](components/host.md) — `exists()`.
+
 ## 2026-11-24
 
 * **Update**: bundle retargeted to **0.11.0** — skeleton `venusian/venusian:^0.11.1`, extensions on `^0.11` ([package](orientation/package.md), [enums](components/enums.md), [new application](playbooks/new-application.md), [local development](playbooks/local-development.md)).

@@ -11,7 +11,7 @@ use Venusian\Installer\Enums\FirstPartyExtension;
  */
 #[AsCommand(
     name: 'install:toolkit-ext',
-    description: 'Install the PHP extensions Topside\'s toolkits run on through PIE',
+    description: 'Install the PHP extensions Topside\'s toolkits run on: from Homebrew or apt, through PIE, or by clone and installer',
 )]
 class InstallToolkitExtensionCommand extends InstallExtensionCommand
 {

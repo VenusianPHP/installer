@@ -119,7 +119,7 @@ class ExtensionOfferNode extends Node
             $shared['extensions_selected'] = $exec_res['selected'];
         }
 
-        return 'find-php-config';
+        return 'select-extensions';
     }
 
     /**

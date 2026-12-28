@@ -7,6 +7,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Venusian\Installer\Enums\FirstPartyExtension;
 use Venusian\Installer\Workflows\Extensions\ExtensionsFlow;
@@ -16,7 +17,7 @@ use function Laravel\Prompts\info;
 
 #[AsCommand(
     name: 'install:ext',
-    description: 'Install Venusian\'s first-party PHP extensions through PIE',
+    description: 'Install Venusian\'s first-party PHP extensions: from Homebrew or apt, through PIE, or by clone and installer',
 )]
 class InstallExtensionCommand extends Command
 {
@@ -44,6 +45,7 @@ class InstallExtensionCommand extends Command
 
         $this
             ->addArgument('ext', InputArgument::OPTIONAL, "The extension to install ({$names}). Omit it to choose from the list")
+            ->addOption('via', null, InputOption::VALUE_REQUIRED, 'How to install: packages (Homebrew or apt), pie, or installer (clone it and run its installer). Omit it to be asked, or for PIE without a terminal')
             ;
     }
 
@@ -56,6 +58,7 @@ class InstallExtensionCommand extends Command
         $shared = [
             'interactive' => $input->isInteractive(),
             'extension_only' => $input->getArgument('ext'),
+            'via' => $input->getOption('via'),
             'output_callback' => function (string $type, string $buffer) use ($output): void {
                 $output->write($buffer);
             },

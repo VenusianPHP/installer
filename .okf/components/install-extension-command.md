@@ -1,7 +1,7 @@
 ---
 type: Module
 title: InstallExtensionCommand and InstallToolkitExtensionCommand
-description: "`install:ext {ext?}` (epoll, kqueue, multicurl) and `install:toolkit-ext {ext?}` (appkit, gtk, qt, raven) — install first-party PHP extensions through PIE, from a list or by name."
+description: "`install:ext {ext?}` (epoll, kqueue, multicurl) and `install:toolkit-ext {ext?}` (appkit, gtk, qt, raven) — install first-party PHP extensions from a list or by name, by the route `--via` names (packages, pie, installer) or the one picked."
 resource: src/Console/Commands/InstallExtensionCommand.php
 tags: [component, command, extensions, pie]
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-24T00:00:00Z" }
@@ -38,7 +38,7 @@ Runs [ExtensionsFlow](/core/extensions-flow.md) alone: no composer, no applicati
 
 | Bag after the flow | Shown | Exit |
 |---|---|---|
-| `extension_results`, all `installed` or `installed (0.11.x-dev)` | callout `Extensions Installed`, key/value list | 0 |
+| `extension_results`, all `installed` or `installed (0.12.x-dev)` | callout `Extensions Installed`, key/value list | 0 |
 | `extension_results`, any other outcome | callout `Extensions Not All Installed` (warning) | 1 |
 | note starts `Nothing to install`, or `None selected.` | `info` line | 0 |
 | any other note | `error` line | 1 |

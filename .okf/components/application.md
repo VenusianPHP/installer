@@ -14,7 +14,7 @@ sources:
     title: Venusian\\Installer\\Console\\Application
   - id: bin
     resource: bin/venusian
-    title: Entrypoint constructs Application 0.11.1
+    title: Entrypoint constructs Application 0.12.0
   - id: watcher
     resource: src/ReleaseChannel/PackagistReleaseWatcher.php
     title: maybeOfferUpdate
@@ -33,7 +33,7 @@ sources:
 
 `Venusian\Installer\Console\Application` extends `Symfony\Component\Console\Application`.[^app]
 
-`bin/venusian` constructs `new Application('Venusian PHP Application Installer', '0.11.1')` and registers [NewApplicationCommand](new-application-command.md), `InstallExtensionCommand` and `InstallToolkitExtensionCommand` ([install-extension-command](install-extension-command.md)), `InstallSdkCommand`, and the commands of installed `venusian-tool` packages ([install-sdk-command](install-sdk-command.md)).[^bin]
+`bin/venusian` constructs `new Application('Venusian PHP Application Installer', '0.12.0')` and registers [NewApplicationCommand](new-application-command.md), `InstallExtensionCommand` and `InstallToolkitExtensionCommand` ([install-extension-command](install-extension-command.md)), `InstallSdkCommand`, and the commands of installed `venusian-tool` packages ([install-sdk-command](install-sdk-command.md)).[^bin]
 
 # doRun
 
@@ -59,7 +59,7 @@ The watcher is constructor-injectable (`?PackagistReleaseWatcher $releaseWatcher
 - [Package](/orientation/package.md)
 
 [^app]: Venusian\\Installer\\Console\\Application
-[^bin]: Entrypoint constructs Application 0.11.1
+[^bin]: Entrypoint constructs Application 0.12.0
 [^watcher]: maybeOfferUpdate
 [^watcher-test]: Pest coverage for the watcher itself
 [^app-test]: Pest coverage for doRun ordering and arguments

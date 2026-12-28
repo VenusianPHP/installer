@@ -68,9 +68,9 @@ it('offers nothing when every extension is installed or belongs to another opera
 
     expect($shared['extensions_note'])->toBe('Nothing to install: epoll (Linux only), kqueue (installed), multicurl (installed).')
         ->and($shared['extension_states'])->toBe([
-            'php-io-extensions/epoll:^0.11' => 'Linux only',
-            'php-io-extensions/kqueue:^0.11' => 'installed',
-            'php-io-extensions/multicurl:^0.11' => 'installed',
+            'php-io-extensions/epoll:^0.12' => 'Linux only',
+            'php-io-extensions/kqueue:^0.12' => 'installed',
+            'php-io-extensions/multicurl:^0.12' => 'installed',
         ])
         ->and($runner->commands)->toBe([]);
 });
@@ -94,18 +94,18 @@ it('installs every selected extension through PIE under the running PHP binary',
     expect($runner->commands)->toBe([
         [PHP_CONFIG, '--php-binary'],
         [PHP, PIE, '--version'],
-        [PHP, PIE, 'install', 'php-io-extensions/kqueue:^0.11', '--with-php-config='.PHP_CONFIG],
+        [PHP, PIE, 'install', 'php-io-extensions/kqueue:^0.12', '--with-php-config='.PHP_CONFIG],
         [PHP, '--ri', 'kqueue'],
-        [PHP, PIE, 'install', 'php-io-extensions/multicurl:^0.11', '--with-php-config='.PHP_CONFIG],
+        [PHP, PIE, 'install', 'php-io-extensions/multicurl:^0.12', '--with-php-config='.PHP_CONFIG],
         [PHP, '--ri', 'multicurl'],
     ])
         ->and($runner->on_terminal)->toBe([
-            [PHP, PIE, 'install', 'php-io-extensions/kqueue:^0.11', '--with-php-config='.PHP_CONFIG],
-            [PHP, PIE, 'install', 'php-io-extensions/multicurl:^0.11', '--with-php-config='.PHP_CONFIG],
+            [PHP, PIE, 'install', 'php-io-extensions/kqueue:^0.12', '--with-php-config='.PHP_CONFIG],
+            [PHP, PIE, 'install', 'php-io-extensions/multicurl:^0.12', '--with-php-config='.PHP_CONFIG],
         ])
         ->and($shared['pie_binary'])->toBe(PIE)
         ->and($shared['php_config'])->toBe(PHP_CONFIG)
-        ->and($shared['extensions_selected'])->toBe(['php-io-extensions/kqueue:^0.11', 'php-io-extensions/multicurl:^0.11'])
+        ->and($shared['extensions_selected'])->toBe(['php-io-extensions/kqueue:^0.12', 'php-io-extensions/multicurl:^0.12'])
         ->and($shared['extension_results'])->toBe(['kqueue' => 'installed', 'multicurl' => 'installed'])
         ->and($shared)->not->toHaveKey('extensions_note');
 });
@@ -144,7 +144,8 @@ it('stops when PIE is missing and installing it is declined', function () {
     $host = new FakeHost;
     $runner = runner();
 
-    $shared = runExtensions($host, $runner, [Key::ENTER, 'n', Key::ENTER]);
+    // Accept the offer, accept the list, decline installing PIE.
+    $shared = runExtensions($host, $runner, [Key::ENTER, Key::ENTER, 'n', Key::ENTER]);
 
     expect($shared['extensions_note'])->toBe('PIE is not installed, and you declined to install it.')
         ->and($host->downloads)->toBe([])
@@ -155,14 +156,14 @@ it('downloads PIE, has it verify itself, and goes on to install with it', functi
     $host = new FakeHost(os: 'Linux', home: '/home/dev', loaded: ['multicurl']);
     $runner = runner();
 
-    // Accept the offer, accept installing PIE, accept the list.
+    // Accept the offer, accept the list, accept installing PIE.
     $shared = runExtensions($host, $runner, [Key::ENTER, Key::ENTER, Key::ENTER]);
 
     expect($host->downloads)->toBe([['https://github.com/php/pie/releases/latest/download/pie.phar', '/home/dev/.local/bin/pie']])
         ->and($host->removed)->toBe([])
         ->and($shared['pie_binary'])->toBe('/home/dev/.local/bin/pie')
         ->and($runner->commands)->toContain([PHP, '/home/dev/.local/bin/pie', 'self-verify'])
-        ->and($runner->commands)->toContain([PHP, '/home/dev/.local/bin/pie', 'install', 'php-io-extensions/epoll:^0.11', '--with-php-config='.PHP_CONFIG])
+        ->and($runner->commands)->toContain([PHP, '/home/dev/.local/bin/pie', 'install', 'php-io-extensions/epoll:^0.12', '--with-php-config='.PHP_CONFIG])
         ->and($shared['extension_results'])->toBe(['epoll' => 'installed']);
 });
 
@@ -180,7 +181,7 @@ it('does not take a pie on PATH that is some other program', function () {
     $host = new FakeHost(executables: ['pie' => PIE]);
     $runner = runner([[PIE.' --version', 0, 'Python Installs Everything 3.1']]);
 
-    $shared = runExtensions($host, $runner, [Key::ENTER, 'n', Key::ENTER]);
+    $shared = runExtensions($host, $runner, [Key::ENTER, Key::ENTER, 'n', Key::ENTER]);
 
     expect($shared['extensions_note'])->toBe('PIE is not installed, and you declined to install it.');
 });
@@ -189,7 +190,7 @@ it('stops when PIE cannot be downloaded', function () {
     $host = new FakeHost(downloads_arrive: false);
     $runner = runner();
 
-    $shared = runExtensions($host, $runner, [Key::ENTER, Key::ENTER]);
+    $shared = runExtensions($host, $runner, [Key::ENTER, Key::ENTER, Key::ENTER]);
 
     expect($shared['extensions_note'])->toBe('PIE could not be downloaded from https://github.com/php/pie/releases/latest/download/pie.phar.')
         ->and($shared)->not->toHaveKey('pie_binary')
@@ -200,7 +201,7 @@ it('removes a downloaded PIE that fails its own verification, and stops', functi
     $host = new FakeHost(home: '/home/dev');
     $runner = runner([['self-verify', 1, '']]);
 
-    $shared = runExtensions($host, $runner, [Key::ENTER, Key::ENTER]);
+    $shared = runExtensions($host, $runner, [Key::ENTER, Key::ENTER, Key::ENTER]);
 
     expect($shared['extensions_note'])->toBe('The downloaded PIE failed its own verification and was removed.')
         ->and($host->removed)->toBe(['/home/dev/.local/bin/pie'])
@@ -210,7 +211,7 @@ it('removes a downloaded PIE that fails its own verification, and stops', functi
 it('stops when PIE is missing and there is no home directory to install it into', function () {
     $host = new FakeHost(home: null);
 
-    $shared = runExtensions($host, runner(), [Key::ENTER]);
+    $shared = runExtensions($host, runner(), [Key::ENTER, Key::ENTER]);
 
     expect($shared['extensions_note'])->toBe('PIE is not installed, and there is no home directory to install it into.')
         ->and($host->searches)->toContain(['pie', []]);
@@ -223,7 +224,7 @@ it('finds the php-config that sits beside a versioned PHP binary', function () {
     $shared = runExtensions($host, $runner, [Key::ENTER, Key::ENTER]);
 
     expect($shared['php_config'])->toBe('/usr/bin/php-config8.4')
-        ->and($runner->commands)->toContain(['/usr/bin/php8.4', PIE, 'install', 'php-io-extensions/epoll:^0.11', '--with-php-config=/usr/bin/php-config8.4']);
+        ->and($runner->commands)->toContain(['/usr/bin/php8.4', PIE, 'install', 'php-io-extensions/epoll:^0.12', '--with-php-config=/usr/bin/php-config8.4']);
 });
 
 it('takes a php-config from PATH when it reports the running PHP binary', function () {
@@ -243,7 +244,7 @@ it('leaves the php-config to PIE when the only one builds for another PHP', func
 
     expect($shared['php_config'])->toBeNull()
         ->and($shared)->not->toHaveKey('extensions_note')
-        ->and($runner->commands)->toContain([PHP, PIE, 'install', 'php-io-extensions/epoll:^0.11'])
+        ->and($runner->commands)->toContain([PHP, PIE, 'install', 'php-io-extensions/epoll:^0.12'])
         ->and($shared['extension_results'])->toBe(['epoll' => 'installed']);
 });
 
@@ -263,7 +264,7 @@ it('takes the php-config of a PHP built without the CLI in its SAPI list by its 
 
     expect($shared['php_config'])->toBe("{$zts}/bin/php-config")
         ->and($runner->commands)->not->toContain(['/opt/homebrew/bin/php-config', '--php-binary'])
-        ->and($runner->commands)->toContain(["{$zts}/bin/php", PIE, 'install', 'php-io-extensions/multicurl:^0.11', "--with-php-config={$zts}/bin/php-config"]);
+        ->and($runner->commands)->toContain(["{$zts}/bin/php", PIE, 'install', 'php-io-extensions/multicurl:^0.12', "--with-php-config={$zts}/bin/php-config"]);
 });
 
 it('does not take a php-config that names no binary when it is for another version or thread safety', function (string $vernum, string $extension_dir) {
@@ -290,7 +291,7 @@ it('leaves the php-config to PIE when the machine has none', function () {
     $shared = runExtensions($host, $runner, [Key::ENTER, Key::ENTER]);
 
     expect($shared['php_config'])->toBeNull()
-        ->and($runner->commands)->toContain([PHP, PIE, 'install', 'php-io-extensions/epoll:^0.11'])
+        ->and($runner->commands)->toContain([PHP, PIE, 'install', 'php-io-extensions/epoll:^0.12'])
         ->and($shared['extension_results'])->toBe(['epoll' => 'installed']);
 });
 
@@ -346,7 +347,7 @@ it('ends with a note, not an exception, when something inside the step throws', 
 it('keeps the outcomes of extensions already installed when a later one throws', function () {
     $host = new FakeHost(os: 'Darwin', executables: ['pie' => PIE]);
     $runner = new FakeProcessRunner(function (array $command): array {
-        if (in_array('php-io-extensions/multicurl:^0.11', $command, true)) {
+        if (in_array('php-io-extensions/multicurl:^0.12', $command, true)) {
             throw new RuntimeException('The process could not be started.');
         }
 
@@ -392,10 +393,10 @@ it('offers gstreamer with raven when pkg-config finds GStreamer, and installs it
     expect(Prompt::strippedContent())->toContain('Install gstreamer as well?')
         ->and(Prompt::strippedContent())->toContain('GStreamer video for the gtk and raven toolkits. Selected: raven.')
         ->and($runner->commands)->toContain([PKG_CONFIG, '--exists', FirstPartyExtension::GSTREAMER->pkgConfigModules()])
-        ->and($shared['extensions_selected'])->toBe(['php-io-extensions/raven:^0.11', 'php-io-extensions/gstreamer:^0.11'])
+        ->and($shared['extensions_selected'])->toBe(['php-io-extensions/raven:^0.12', 'php-io-extensions/gstreamer:^0.12'])
         ->and($runner->on_terminal)->toBe([
-            [PHP, PIE, 'install', 'php-io-extensions/raven:^0.11', '--with-php-config='.PHP_CONFIG],
-            [PHP, PIE, 'install', 'php-io-extensions/gstreamer:^0.11', '--with-php-config='.PHP_CONFIG],
+            [PHP, PIE, 'install', 'php-io-extensions/raven:^0.12', '--with-php-config='.PHP_CONFIG],
+            [PHP, PIE, 'install', 'php-io-extensions/gstreamer:^0.12', '--with-php-config='.PHP_CONFIG],
         ])
         ->and($shared['extension_results'])->toBe(['raven' => 'installed', 'gstreamer' => 'installed']);
 });

@@ -52,11 +52,12 @@ it('creates the application and reports that the optional steps are not offered 
     $exit = $tester->execute(['name' => "{$this->bin}/app"], ['interactive' => false]);
 
     expect($exit)->toBe(0)
-        ->and(trim((string) file_get_contents("{$this->bin}/composer.calls")))->toBe("create-project venusian/venusian:^0.11.4 {$this->bin}/app --remove-vcs --prefer-dist")
+        ->and(trim((string) file_get_contents("{$this->bin}/composer.calls")))->toBe("create-project venusian/venusian:^0.12 {$this->bin}/app --remove-vcs --prefer-dist")
         ->and(Prompt::strippedContent())->toContain('Installation Successful!')
         ->and(Prompt::strippedContent())->toContain('Application ready at')
         ->and(Prompt::strippedContent())->toMatch('/PHP extensions: (Not offered: this run is not interactive\.|Nothing to install: )/')
         ->and(Prompt::strippedContent())->toContain('Topside: Not offered: this run is not interactive.')
+        ->and(Prompt::strippedContent())->toContain('ScrapyardIO: Not offered: this run is not interactive.')
         ->and(Prompt::strippedContent())->not->toContain('Toolkit SDKs');
 });
 
@@ -125,12 +126,16 @@ function newRunner(array $rules = [], array $loads_after = []): FakeProcessRunne
 }
 
 /**
+ * ScrapyardIO is the last thing `new` offers, whatever became of the steps before it: $scrapyard
+ * answers it, and declines it unless a test says otherwise.
+ *
  * @param  list<string>  $keys
+ * @param  list<string>  $scrapyard
  * @return array{int, FakeProcessRunner}
  */
-function newApp(FakeHost $host, FakeProcessRunner $runner, array $keys): array
+function newApp(FakeHost $host, FakeProcessRunner $runner, array $keys, array $scrapyard = ['n', Key::ENTER]): array
 {
-    Prompt::fake($keys);
+    Prompt::fake([...$keys, ...$scrapyard]);
     $tester = new CommandTester(new NewApplicationCommand($host, $runner));
 
     return [$tester->execute(['name' => APP], ['interactive' => true]), $runner];
@@ -138,7 +143,7 @@ function newApp(FakeHost $host, FakeProcessRunner $runner, array $keys): array
 
 /**
  * Topside: yes, then Enter at its three questions: the entry script, the main
- * application, and what that extends, each at its default.
+ * application, and how it presents itself, each at its default.
  *
  * @return list<string>
  */
@@ -152,13 +157,13 @@ function macHost(array $loaded = ['kqueue', 'multicurl']): FakeHost
     return new FakeHost(os: 'Darwin', loaded: $loaded, executables: ['composer' => NEW_COMPOSER, 'pie' => NEW_PIE]);
 }
 
-it('requires venusian/topside and runs install:topside with the default names when accepted, then stops when toolkit SDKs are declined', function () {
+it('requires venusian/topside and runs topside:install with the default names when accepted, then stops when toolkit SDKs are declined', function () {
     // Topside: yes, names at their defaults. Toolkit SDKs: no.
     [$exit, $runner] = newApp(macHost(), newRunner(), [...acceptTopside(), 'n', Key::ENTER]);
 
-    expect($runner->commands)->toContain([NEW_PHP, NEW_COMPOSER, 'require', 'venusian/topside:^0.11', '--no-interaction'])
-        ->and($runner->commands)->toContain([NEW_PHP, 'computer', 'install:topside', '--entry=main', '--application=MainApplication', '--kernel=ToolkitApplication', '--no-interaction'])
-        ->and(Prompt::strippedContent())->toMatch('/Topside: installed, main runs App\\\\MainApplication\s*│\s*│\s*\(ToolkitApplication\)/')
+    expect($runner->commands)->toContain([NEW_PHP, NEW_COMPOSER, 'require', 'venusian/topside:^0.12', '--no-interaction'])
+        ->and($runner->commands)->toContain([NEW_PHP, 'computer', 'topside:install', '--entry=main', '--application=MainApplication', '--mode=toolkit', '--no-interaction'])
+        ->and(Prompt::strippedContent())->toMatch('/Topside: installed, main runs[\s│]*App\\\\MainApplication,[\s│]*a[\s│]*WindowedMVCApplication[\s│]*in[\s│]*toolkit[\s│]*mode/')
         ->and(Prompt::strippedContent())->toContain('Toolkit SDKs: Declined.')
         ->and($exit)->toBe(0);
 });
@@ -180,25 +185,26 @@ it('ends the Topside step, and asks nothing more, when composer require fails', 
         ->and($exit)->toBe(0);
 });
 
-it('says so when Topside is installed but install:topside fails', function () {
-    newApp(macHost(), newRunner([['install:topside', 1, '']]), [...acceptTopside(), 'n', Key::ENTER]);
+it('says so when Topside is installed but topside:install fails', function () {
+    newApp(macHost(), newRunner([['topside:install', 1, '']]), [...acceptTopside(), 'n', Key::ENTER]);
 
-    expect(Prompt::strippedContent())->toContain('Topside: installed, but install:topside failed (exit code 1)');
+    expect(Prompt::strippedContent())->toContain('Topside: installed, but topside:install failed (exit code 1)');
 });
 
-it('hands install:topside the names typed and the kernel picked', function () {
+it('hands topside:install the names typed and the mode picked, and offers no toolkit SDKs outside toolkit mode', function () {
     // Topside: yes. Entry script: erase main, type observatory. Main application: erase
-    // MainApplication, type Observatory. Kernel: up to ApplicationKernel. Toolkit SDKs: no.
+    // MainApplication, type Observatory. Mode: down to staged, which has no toolkit SDKs to offer.
     [$exit, $runner] = newApp(macHost(), newRunner(), [
         Key::ENTER,
         ...array_fill(0, 4, Key::BACKSPACE), 'observatory', Key::ENTER,
         ...array_fill(0, 15, Key::BACKSPACE), 'Observatory', Key::ENTER,
-        Key::UP, Key::ENTER,
-        'n', Key::ENTER,
+        Key::DOWN, Key::ENTER,
     ]);
 
-    expect($runner->commands)->toContain([NEW_PHP, 'computer', 'install:topside', '--entry=observatory', '--application=Observatory', '--kernel=ApplicationKernel', '--no-interaction'])
-        ->and(Prompt::strippedContent())->toMatch('/Topside: installed, observatory runs App\\\\Observatory\s*│\s*│\s*\(ApplicationKernel\)/')
+    expect($runner->commands)->toContain([NEW_PHP, 'computer', 'topside:install', '--entry=observatory', '--application=Observatory', '--mode=staged', '--no-interaction'])
+        ->and(Prompt::strippedContent())->toMatch('/Topside: installed, observatory runs[\s│]*App\\\\Observatory,[\s│]*a[\s│]*WindowStageApplication[\s│]*in[\s│]*staged[\s│]*mode/')
+        ->and(Prompt::strippedContent())->toMatch('/'.str_replace(' ', '[\s│]+', preg_quote('Toolkit SDKs: Not offered: they are for an application in toolkit mode.', '/')).'/')
+        ->and(Prompt::strippedContent())->not->toContain('Install toolkit SDKs?')
         ->and($exit)->toBe(0);
 });
 
@@ -215,7 +221,7 @@ it('asks again for an entry script name the application already has', function (
     ]);
 
     expect(Prompt::strippedContent())->toContain('[computer] already exists.')
-        ->and($runner->commands)->toContain([NEW_PHP, 'computer', 'install:topside', '--entry=observatory', '--application=MainApplication', '--kernel=ToolkitApplication', '--no-interaction']);
+        ->and($runner->commands)->toContain([NEW_PHP, 'computer', 'topside:install', '--entry=observatory', '--application=MainApplication', '--mode=toolkit', '--no-interaction']);
 });
 
 it('lists the four toolkits with appkit disabled off macOS, nothing selected, and accepts none', function () {
@@ -237,32 +243,34 @@ it('lists the four toolkits with appkit disabled off macOS, nothing selected, an
 
 it('installs each selected toolkit\'s extension, then its adapter', function () {
     // Topside: yes, names at their defaults. Toolkit SDKs: yes. Select appkit (first row), Down, Down to qt, select, Enter.
-    [$exit, $runner] = newApp(macHost(), newRunner(loads_after: ['appkit', 'qt']), [...acceptTopside(), Key::ENTER, Key::SPACE, Key::DOWN, Key::DOWN, Key::SPACE, Key::ENTER]);
+    [$exit, $runner] = newApp(macHost(), newRunner(loads_after: ['appkit', 'qt', 'avkit']), [...acceptTopside(), Key::ENTER, Key::SPACE, Key::DOWN, Key::DOWN, Key::SPACE, Key::ENTER, Key::ENTER]);
 
     $pie = array_values(array_filter($runner->commands, fn (array $command): bool => ($command[2] ?? null) === 'install'));
     $adapters = array_values(array_filter($runner->commands, fn (array $command): bool => str_starts_with($command[3] ?? '', 'jovian/')));
 
     expect($pie)->toBe([
-        [NEW_PHP, NEW_PIE, 'install', 'php-io-extensions/appkit:^0.11', '--with-php-config=/opt/php/bin/php-config'],
-        [NEW_PHP, NEW_PIE, 'install', 'php-io-extensions/qt:^0.11', '--with-php-config=/opt/php/bin/php-config'],
+        [NEW_PHP, NEW_PIE, 'install', 'php-io-extensions/appkit:^0.12', '--with-php-config=/opt/php/bin/php-config'],
+        [NEW_PHP, NEW_PIE, 'install', 'php-io-extensions/qt:^0.12', '--with-php-config=/opt/php/bin/php-config'],
+        [NEW_PHP, NEW_PIE, 'install', 'php-io-extensions/avkit:^0.12', '--with-php-config=/opt/php/bin/php-config'],
     ])
         ->and($adapters)->toBe([
-            [NEW_PHP, NEW_COMPOSER, 'require', 'jovian/venusian-appkit:^0.11', '--no-interaction'],
-            [NEW_PHP, NEW_COMPOSER, 'require', 'jovian/venusian-qt:^0.11', '--no-interaction'],
+            [NEW_PHP, NEW_COMPOSER, 'require', 'jovian/topside-appkit:^0.12', '--no-interaction'],
+            [NEW_PHP, NEW_COMPOSER, 'require', 'jovian/topside-qt:^0.12', '--no-interaction'],
+            [NEW_PHP, NEW_COMPOSER, 'require', 'jovian/topside-avkit:^0.12', '--no-interaction'],
         ])
         ->and(Prompt::strippedContent())->toContain('Toolkit SDKs:')
         ->and($exit)->toBe(0);
 });
 
-it('installs ext-appkit with ext-gtk for GTK on macOS, and leaves an extension already loaded alone', function () {
+it('installs ext-gtk alone for GTK on macOS, which Topside 0.12 runs without ext-appkit, and leaves an extension already loaded alone', function () {
     // qt already loads. Select gtk (second row) and qt (third).
     [, $runner] = newApp(macHost(['kqueue', 'multicurl', 'qt']), newRunner([['--ri qt', 0, '']], loads_after: ['gtk', 'appkit']), [...acceptTopside(), Key::ENTER, Key::DOWN, Key::SPACE, Key::DOWN, Key::SPACE, Key::ENTER]);
 
     $pie = array_values(array_map(fn (array $command): string => $command[3], array_filter($runner->commands, fn (array $command): bool => ($command[2] ?? null) === 'install')));
     $adapters = array_values(array_map(fn (array $command): string => $command[3], array_filter($runner->commands, fn (array $command): bool => str_starts_with($command[3] ?? '', 'jovian/'))));
 
-    expect($pie)->toBe(['php-io-extensions/gtk:^0.11', 'php-io-extensions/appkit:^0.11'])
-        ->and($adapters)->toBe(['jovian/venusian-gtk:^0.11', 'jovian/venusian-qt:^0.11']);
+    expect($pie)->toBe(['php-io-extensions/gtk:^0.12'])
+        ->and($adapters)->toBe(['jovian/topside-gtk:^0.12', 'jovian/topside-qt:^0.12']);
 });
 
 it('does not require an adapter whose extension failed to build, and still installs the others', function () {
@@ -273,12 +281,12 @@ it('does not require an adapter whose extension failed to build, and still insta
 
     $adapters = array_values(array_map(fn (array $command): string => $command[3], array_filter($runner->commands, fn (array $command): bool => str_starts_with($command[3] ?? '', 'jovian/'))));
 
-    expect($adapters)->toBe(['jovian/venusian-qt:^0.11'])
+    expect($adapters)->toBe(['jovian/topside-qt:^0.12'])
         ->and(Prompt::strippedContent())->toContain('not installed: ext-raven (failed (PIE exit code 1))')
         ->and($exit)->toBe(0);
 });
 
-it('offers gstreamer with raven, then requires jovian/venusian-gstreamer after the raven adapter', function () {
+it('offers gstreamer with raven, then requires jovian/topside-gstreamer after the raven adapter', function () {
     $host = new FakeHost(os: 'Darwin', loaded: ['kqueue', 'multicurl'], executables: ['composer' => NEW_COMPOSER, 'pie' => NEW_PIE, 'pkg-config' => '/opt/homebrew/bin/pkg-config']);
 
     // Toolkit SDKs: yes. Select raven (fourth row). gstreamer as well: yes.
@@ -287,13 +295,13 @@ it('offers gstreamer with raven, then requires jovian/venusian-gstreamer after t
     $pie = array_values(array_map(fn (array $command): string => $command[3], array_filter($runner->commands, fn (array $command): bool => ($command[2] ?? null) === 'install')));
     $jovian = array_values(array_map(fn (array $command): string => $command[3], array_filter($runner->commands, fn (array $command): bool => str_starts_with($command[3] ?? '', 'jovian/'))));
 
-    expect($pie)->toBe(['php-io-extensions/raven:^0.11', 'php-io-extensions/gstreamer:^0.11'])
-        ->and($jovian)->toBe(['jovian/venusian-raven:^0.11', 'jovian/venusian-gstreamer:^0.11.0'])
+    expect($pie)->toBe(['php-io-extensions/raven:^0.12', 'php-io-extensions/gstreamer:^0.12'])
+        ->and($jovian)->toBe(['jovian/topside-raven:^0.12', 'jovian/topside-gstreamer:^0.12'])
         ->and(Prompt::strippedContent())->toMatch('/gstreamer\s+installed/')
         ->and($exit)->toBe(0);
 });
 
-it('requires jovian/venusian-gstreamer for gtk when this PHP already loads ext-gstreamer, and does not offer it', function () {
+it('requires jovian/topside-gstreamer for gtk when this PHP already loads ext-gstreamer, and does not offer it', function () {
     $host = macHost(['kqueue', 'multicurl', 'gstreamer']);
 
     // Select gtk (second row).
@@ -302,7 +310,7 @@ it('requires jovian/venusian-gstreamer for gtk when this PHP already loads ext-g
     $jovian = array_values(array_map(fn (array $command): string => $command[3], array_filter($runner->commands, fn (array $command): bool => str_starts_with($command[3] ?? '', 'jovian/'))));
 
     expect(Prompt::strippedContent())->not->toContain('Install gstreamer as well?')
-        ->and($jovian)->toBe(['jovian/venusian-gtk:^0.11', 'jovian/venusian-gstreamer:^0.11.0']);
+        ->and($jovian)->toBe(['jovian/topside-gtk:^0.12', 'jovian/topside-gstreamer:^0.12']);
 });
 
 it('reports the GStreamer video package as not installed when ext-gstreamer failed to build', function () {
@@ -315,9 +323,88 @@ it('reports the GStreamer video package as not installed when ext-gstreamer fail
 });
 
 it('reports an adapter composer could not require', function () {
-    $runner = newRunner([['require jovian/venusian-raven', 2, '']], loads_after: ['raven']);
+    $runner = newRunner([['require jovian/topside-raven', 2, '']], loads_after: ['raven']);
 
     newApp(macHost(), $runner, [...acceptTopside(), Key::ENTER, Key::UP, Key::SPACE, Key::ENTER]);
 
-    expect(Prompt::strippedContent())->toContain('raven  not installed: composer require jovian/venusian-raven');
+    expect(Prompt::strippedContent())->toContain('raven  not installed: composer require jovian/topside-raven');
 });
+
+it('names the first installed toolkit in the application\'s .env, which Topside leaves unset', function () {
+    $host = macHost();
+    $host->contents[APP.'/.env'] = "APP_NAME=Venusian\n";
+
+    // Toolkit SDKs: yes. Select qt (third row).
+    [$exit] = newApp($host, newRunner(loads_after: ['qt']), [...acceptTopside(), Key::ENTER, Key::DOWN, Key::DOWN, Key::SPACE, Key::ENTER]);
+
+    expect($host->contents[APP.'/.env'])->toBe("APP_NAME=Venusian\n\nUI_TOOLKITS_DEFAULT_LIBRARY=qt\n")
+        ->and(Prompt::strippedContent())->toContain('qt (UI_TOOLKITS_DEFAULT_LIBRARY in .env)')
+        ->and($exit)->toBe(0);
+});
+
+it('leaves a default toolkit the .env already names, and fills an empty one', function (string $env, string $after, string $said) {
+    $host = macHost();
+    $host->contents[APP.'/.env'] = $env;
+
+    newApp($host, newRunner(loads_after: ['qt']), [...acceptTopside(), Key::ENTER, Key::DOWN, Key::DOWN, Key::SPACE, Key::ENTER]);
+
+    expect($host->contents[APP.'/.env'])->toBe($after)
+        ->and(Prompt::strippedContent())->toContain($said);
+})->with([
+    'named already' => ["UI_TOOLKITS_DEFAULT_LIBRARY=appkit\n", "UI_TOOLKITS_DEFAULT_LIBRARY=appkit\n", 'appkit, as .env already names it'],
+    'empty' => ["A=1\nUI_TOOLKITS_DEFAULT_LIBRARY=\nB=2\n", "A=1\nUI_TOOLKITS_DEFAULT_LIBRARY=qt\nB=2\n", 'qt (UI_TOOLKITS_DEFAULT_LIBRARY in .env)'],
+]);
+
+function linuxHost(): FakeHost
+{
+    return new FakeHost(os: 'Linux', loaded: ['epoll', 'multicurl'], executables: ['composer' => NEW_COMPOSER, 'pie' => NEW_PIE]);
+}
+
+it('offers ScrapyardIO last, and asks nothing more when it is declined', function () {
+    // Topside: no. ScrapyardIO: no, from newApp.
+    [$exit, $runner] = newApp(linuxHost(), newRunner(), ['n', Key::ENTER]);
+
+    expect(Prompt::strippedContent())->toContain('Install scrapyard-io/framework?')
+        ->and(Prompt::strippedContent())->toContain('ScrapyardIO: Declined.')
+        ->and(array_filter($runner->commands, fn (array $command): bool => str_contains(implode(' ', $command), 'scrapyard')))->toBe([])
+        ->and($exit)->toBe(0);
+});
+
+it('requires scrapyard-io/framework, runs scrapyard-io:install on the terminal for the adapter picked, then requires the adapter', function () {
+    // Topside: no. ScrapyardIO: yes. Adapter: down to ftdi.
+    [$exit, $runner] = newApp(linuxHost(), newRunner(), ['n', Key::ENTER], ['y', Key::ENTER, Key::DOWN, Key::ENTER]);
+
+    $scrapyard = array_values(array_filter($runner->commands, fn (array $command): bool => str_contains(implode(' ', $command), 'scrapyard')));
+
+    expect($scrapyard)->toBe([
+        [NEW_PHP, NEW_COMPOSER, 'require', 'scrapyard-io/framework:^0.12', '--no-interaction'],
+        [NEW_PHP, 'computer', 'scrapyard-io:install', '--driver=ftdi'],
+        [NEW_PHP, NEW_COMPOSER, 'require', 'microscrap/scrapyard-ftdi:^0.12', '--no-interaction'],
+    ])
+        ->and($runner->on_terminal)->toContain([NEW_PHP, 'computer', 'scrapyard-io:install', '--driver=ftdi'])
+        ->and(Prompt::strippedContent())->toMatch('/'.str_replace(' ', '[\s│]+', preg_quote('ScrapyardIO: installed, on the ftdi driver of microscrap/scrapyard-ftdi', '/')).'/')
+        ->and($exit)->toBe(0);
+});
+
+it('picks the one adapter a Mac can have without asking, naming the other', function () {
+    // Topside: no. ScrapyardIO: yes.
+    [$exit, $runner] = newApp(macHost(), newRunner(), ['n', Key::ENTER], ['y', Key::ENTER]);
+
+    expect($runner->commands)->toContain([NEW_PHP, 'computer', 'scrapyard-io:install', '--driver=ftdi'])
+        ->and(Prompt::strippedContent())->toContain('Not available here: native (Linux only).')
+        ->and(Prompt::strippedContent())->not->toContain('Which adapter drives the hardware?')
+        ->and($exit)->toBe(0);
+});
+
+it('does not require the adapter when scrapyard-io:install does not finish, and ends the step when the framework cannot be required', function (array $rule, string $said, bool $adapter_required) {
+    // Topside: no. ScrapyardIO: yes. Adapter: native, the first.
+    [$exit, $runner] = newApp(linuxHost(), newRunner([$rule]), ['n', Key::ENTER], ['y', Key::ENTER, Key::ENTER]);
+
+    expect(Prompt::strippedContent())->toMatch('/'.str_replace(' ', '[\s│]+', preg_quote($said, '/')).'/')
+        ->and(in_array([NEW_PHP, NEW_COMPOSER, 'require', 'microscrap/scrapyard-linux:^0.12', '--no-interaction'], $runner->commands, true))->toBe($adapter_required)
+        ->and($exit)->toBe(0);
+})->with([
+    'the command fails' => [['scrapyard-io:install', 1, ''], 'ScrapyardIO: installed, but scrapyard-io:install did not finish (exit code 1), so microscrap/scrapyard-linux is not required', false],
+    'the framework cannot be required' => [['scrapyard-io/framework', 2, ''], 'ScrapyardIO: composer require scrapyard-io/framework failed (exit code 2).', false],
+    'the adapter cannot be required' => [['microscrap/scrapyard-linux', 2, ''], 'ScrapyardIO: installed, but composer require microscrap/scrapyard-linux failed (exit code 2)', true],
+]);

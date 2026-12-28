@@ -14,7 +14,7 @@ it('requires venusian/build globally through composer and names the new command'
     $tester = new CommandTester(new InstallSdkCommand($runner, new FakeHost(executables: ['composer' => '/usr/local/bin/composer'])));
 
     expect($tester->execute([]))->toBe(0)
-        ->and($runner->commands)->toBe([['/opt/php/bin/php', '/usr/local/bin/composer', 'global', 'require', 'venusian/build:^0.11', '--no-interaction']])
+        ->and($runner->commands)->toBe([['/opt/php/bin/php', '/usr/local/bin/composer', 'global', 'require', 'venusian/build:^0.12', '--no-interaction']])
         ->and($tester->getDisplay())->toContain('venusian build');
 });
 

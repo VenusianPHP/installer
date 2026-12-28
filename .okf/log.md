@@ -1,5 +1,14 @@
 # Directory Update Log
 
+## 2026-12-28
+
+* **Update**: installer **0.12.0** — every pin on the 0.12 line: `venusian/venusian:^0.12`, `venusian/topside:^0.12`, `venusian/build:^0.12`, the extensions, and the adapters under their `jovian/topside-` names. [Package](orientation/package.md), [Enums](components/enums.md)
+* **Update**: [Topside flow](core/topside-flow.md) — Topside 0.12 has `topside:install --mode` (toolkit, staged, mapped, panel) where 0.11 had `install:topside --kernel`; `MainKernel` is `PresentationMode`. Toolkit SDKs are offered in toolkit mode only. The first toolkit installed is written to `.env` as `UI_TOOLKITS_DEFAULT_LIBRARY`. avkit is offered with appkit and `jovian/topside-avkit` required once it loads. GTK on macOS installs ext-gtk alone, since `jovian/topside-gtk` 0.12 only suggests ext-appkit.
+* **Creation**: [Scrapyard flow](core/scrapyard-flow.md) — `new` offers scrapyard-io/framework last and runs its `scrapyard-io:install` for the adapter picked. `TopsideFlow` and `ScrapyardFlow` are flows of their own that return their `then` however they end. [Node orchestration](core/node-orchestration.md)
+* **Update**: [ExtensionsFlow](core/extensions-flow.md) — three routes after the selection: Homebrew or apt packages (asked for per extension, PIE building what they lack), PIE, and a clone run through its own installer; `--via` on `install:ext` and `install:toolkit-ext`. PIE is looked for after the list. [InstallExtensionCommand](components/install-extension-command.md), [Host](components/host.md) (`fetch()`, `realPath()`, `temporaryDirectory()`, `read()`, `write()`)
+* **Measured**: a real `venusian new` from the checkout on an M1 Pro (PHP 8.4.29 ZTS from Homebrew) ended with Topside in toolkit mode, appkit installed and named in `.env`, and ScrapyardIO on the ftdi driver; the application it made opens its window. Topside and ScrapyardIO came from local checkouts through a scratch `COMPOSER_HOME`, since the released 0.12.1 and 0.12.2 have neither command. `install:toolkit-ext raven --via=packages` under Homebrew's PHP 8.6 ends `Cannot install with Homebrew: it has no package of raven for PHP 8.6.`; no extension was installed for real by any route.
+* **CI**: `tests.yml` runs on branch pushes, pull requests and manual runs, on PHP 8.4, 8.5 and 8.6.
+
 ## 2026-11-28
 
 * **Update**: installer **0.11.1** — [InstallSdkCommand and ToolCommands](components/install-sdk-command.md) return: `install:sdk` runs `[...Host::phpCommand(composer), 'global', 'require', 'venusian/build:^0.11', '--no-interaction']`, `bin/venusian` adds the commands of installed `venusian-tool` packages. [Enums](components/enums.md) — `BuildPackage`. [package](orientation/package.md), [application](components/application.md) — version and command list.

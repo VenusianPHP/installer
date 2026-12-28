@@ -11,7 +11,7 @@ use function Laravel\Prompts\confirm;
 
 /**
  * Offers the companions of the selected extensions (gstreamer with gtk or
- * raven) before they are installed. A companion is not offered when the run
+ * raven, avkit with appkit) before they are installed. A companion is not offered when the run
  * is not interactive, when it cannot be installed here (another operating
  * system, already loaded, not on Packagist), or when pkg-config does not
  * find the library it builds against.
@@ -73,7 +73,7 @@ class CompanionOfferNode extends Node
         $shared['extensions_selected'] = $exec_res['selected'];
         $shared['extension_tokens'] = $exec_res['tokens'];
 
-        return 'install-extensions';
+        return 'choose-route';
     }
 
     /**

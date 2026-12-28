@@ -9,7 +9,7 @@ class SummarizeSteps
 {
     /**
      * The optional steps of `new` as callout content: the PHP extensions,
-     * Topside and the toolkit SDKs, each with what became of it or the reason
+     * Topside, the toolkit SDKs and ScrapyardIO, each with what became of it or the reason
      * it ended early. A step that never ran adds nothing.
      *
      * @param  array<string, mixed>  $shared
@@ -21,6 +21,7 @@ class SummarizeSteps
             ...self::step($shared, 'PHP extensions', 'extension_results', 'extensions_note'),
             ...self::step($shared, 'Topside', 'topside_result', 'topside_note'),
             ...self::step($shared, 'Toolkit SDKs', 'toolkit_results', 'toolkits_note'),
+            ...self::step($shared, 'ScrapyardIO', 'scrapyard_result', 'scrapyard_note'),
         ];
     }
 

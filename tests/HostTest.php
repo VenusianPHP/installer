@@ -98,3 +98,44 @@ it('describes the PHP running it the way its php-config does', function () {
         ->and((new Host)->phpVersionId())->toBe(PHP_VERSION_ID)
         ->and((new Host)->threadSafe())->toBe((bool) PHP_ZTS);
 });
+
+it('reads and writes a file, answering null or false when it cannot', function () {
+    $host = new Host;
+    $path = "{$this->directory}/app/.env";
+
+    expect($host->read($path))->toBeNull()
+        ->and($host->write($path, "A=1\n"))->toBeTrue()
+        ->and($host->read($path))->toBe("A=1\n")
+        ->and($host->write("{$path}/under-a-file", 'x'))->toBeFalse();
+});
+
+it('fetches what a URL answers with, and null when it answers with nothing', function () {
+    (new Filesystem)->dumpFile("{$this->directory}/Packages", "Package: php8.4-gtk\n");
+
+    expect((new Host)->fetch("file://{$this->directory}/Packages"))->toBe("Package: php8.4-gtk\n")
+        ->and((new Host)->fetch("file://{$this->directory}/missing"))->toBeNull();
+});
+
+it('follows links to the real path, and leaves a path that is not there as it is', function () {
+    $filesystem = new Filesystem;
+    $filesystem->dumpFile("{$this->directory}/Cellar/php/bin/php", '');
+    $filesystem->symlink("{$this->directory}/Cellar/php/bin/php", "{$this->directory}/php");
+
+    expect((new Host)->realPath("{$this->directory}/php"))->toBe(realpath("{$this->directory}/Cellar/php/bin/php"))
+        ->and((new Host)->realPath("{$this->directory}/nowhere"))->toBe("{$this->directory}/nowhere");
+});
+
+it('makes a temporary directory of its own each time', function () {
+    $host = new Host;
+    $first = $host->temporaryDirectory();
+    $second = $host->temporaryDirectory();
+
+    expect(is_dir($first))->toBeTrue()
+        ->and($first)->not->toBe($second)
+        ->and(substr(sprintf('%o', fileperms($first)), -3))->toBe('700');
+
+    $host->remove($first);
+    $host->remove($second);
+
+    expect(is_dir($first))->toBeFalse();
+});

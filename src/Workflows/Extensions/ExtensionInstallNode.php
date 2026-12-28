@@ -69,7 +69,8 @@ class ExtensionInstallNode extends Node
 
     public function post(mixed &$shared, mixed $prep_res, mixed $exec_res): mixed
     {
-        $shared['extension_results'] = $exec_res;
+        // Packages installed before PIE took the rest have results already.
+        $shared['extension_results'] = [...($shared['extension_results'] ?? []), ...$exec_res];
         return null;
     }
 }

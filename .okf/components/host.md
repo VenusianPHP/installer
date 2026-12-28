@@ -35,10 +35,14 @@ Everything the flows ([ExtensionsFlow](/core/extensions-flow.md), [node orchestr
 | `find($name, $extra_directories)` | Symfony `ExecutableFinder`: `PATH`, then the extra directories; `null` on a miss |
 | `download($url, $path)` | Creates the directory, copies the URL to the path, `chmod 0755`. `false` on any I/O failure, and no file is left |
 | `exists($path)` | `file_exists()`: a file or directory is there |
+| `read($path)`, `write($path, $contents)` | A file's contents or `null`; writes it, `false` on any I/O failure. The toolkit step's `.env` edit |
+| `fetch($url)` | The body a URL answers with, `null` when it answers with none (not found, or not reached), 3 s timeout. What the tap and the apt repository carry |
+| `realPath($path)` | `realpath()`, or the path itself when it cannot be resolved. Whether the running PHP is Homebrew's or apt's |
+| `temporaryDirectory()` | A new `0700` directory under the system's temporary directory |
 | `remove($path)` | Deletes the file |
 | `releases($package)` | Versions Packagist lists (`repo.packagist.org/p2`, tagged file then `~dev` file), leading `v` stripped; `[]` on 404; `null` when Packagist cannot be asked. No Pest test: the suite uses no network, `FakeHost` overrides it |
 
-All but `releases()`: `tests/HostTest.php`. `download()` is tested with a `file://` URL; no test fetches over the network.[^host-test]
+All but `releases()`: `tests/HostTest.php`. `download()` and `fetch()` are tested with `file://` URLs; no test fetches over the network.[^host-test]
 
 # Related
 

@@ -9,11 +9,19 @@ use Venusian\Installer\Host;
 use Venusian\Installer\ProcessRunner;
 
 /**
- * Offers first-party PHP extensions and installs the chosen ones through
- * PIE, with their companions when accepted (gstreamer with gtk or raven). A flow of its own, so it can run as one node of a larger flow.
+ * Offers first-party PHP extensions and installs the chosen ones, with their
+ * companions when accepted (gstreamer with gtk or raven), by one of three
+ * routes: the ready-built packages of Homebrew or apt, PIE, or a clone of
+ * each run through its own install script. A flow of its own, so it can run
+ * as one node of a larger flow.
  *
- * Reads from the bag: `interactive`, `output_callback`, and `extension_only`
- * (an extension name: install that one, show no list).
+ *     offer → select → companions → route ─┬─ install-packages → (the rest: PIE)
+ *                                           ├─ find-php-config → find-pie → (install-pie) → install-extensions
+ *                                           └─ run-installers
+ *
+ * Reads from the bag: `interactive`, `output_callback`, `extension_only` (an
+ * extension name: install that one, show no list) and `via` (a route name:
+ * take that one, ask nothing).
  *
  * Every transition has a name. A node stops the flow by returning null, which
  * PocketFlow reads as "default", and no node here has a default successor.
@@ -48,13 +56,21 @@ class ExtensionsFlow extends Flow
         $companion_node = new CompanionOfferNode($host, $runner);
         $install_node = new ExtensionInstallNode($host, $runner);
 
-        $offer_node->next($php_config_node, 'find-php-config');
-        $php_config_node->next($pie_finder_node, 'find-pie');
-        $pie_finder_node->next($select_node, 'select-extensions');
-        $pie_finder_node->next($pie_install_node, 'install-pie');
-        $pie_install_node->next($select_node, 'select-extensions');
+        $route_node = new RouteNode($host, $runner);
+        $package_node = new PackageInstallNode($host, $runner);
+        $installer_node = new InstallerNode($host, $runner);
+
+        $offer_node->next($select_node, 'select-extensions');
         $select_node->next($companion_node, 'offer-companions');
-        $companion_node->next($install_node, 'install-extensions');
+        $companion_node->next($route_node, 'choose-route');
+        $route_node->next($package_node, 'install-packages');
+        $route_node->next($php_config_node, 'find-php-config');
+        $route_node->next($installer_node, 'run-installers');
+        $package_node->next($php_config_node, 'find-php-config');
+        $php_config_node->next($pie_finder_node, 'find-pie');
+        $pie_finder_node->next($install_node, 'install-extensions');
+        $pie_finder_node->next($pie_install_node, 'install-pie');
+        $pie_install_node->next($install_node, 'install-extensions');
 
         parent::__construct($offer_node);
     }

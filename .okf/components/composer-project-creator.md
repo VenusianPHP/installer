@@ -23,7 +23,7 @@ sources:
     title: Pest coverage for argv, missing composer, exit code, output callback
 ---
 
-> **Deprecated.** Removed in 0.11.0: `ComposerProjectCreator` and `ComposerNotFoundException` were unused by `new` (creation ran in `ProjectCreationNode`) and are gone; `ProjectCreationNode` now runs composer through `ProcessRunner` ([node orchestration](/core/node-orchestration.md)). The text below describes 0.10.x.
+> **Deprecated.** Removed in 0.12.0: `ComposerProjectCreator` and `ComposerNotFoundException` were unused by `new` (creation ran in `ProjectCreationNode`) and are gone; `ProjectCreationNode` now runs composer through `ProcessRunner` ([node orchestration](/core/node-orchestration.md)). The text below describes 0.10.x.
 
 
 # Role

@@ -19,6 +19,18 @@ class FakeHost extends Host
     /** @var list<array{string, list<string>}> */
     public array $searches = [];
 
+    /** @var array<string, string> Path => contents, read and written here. */
+    public array $contents = [];
+
+    /** @var array<string, string> URL => body; any other URL answers with none. */
+    public array $pages = [];
+
+    /** @var array<string, string> Path => the path it resolves to. */
+    public array $links = [];
+
+    /** @var list<string> */
+    public array $temporary = [];
+
     /**
      * @param  list<string>  $loaded  Extension names.
      * @param  array<string, string>  $executables  Name => path.
@@ -45,7 +57,7 @@ class FakeHost extends Host
 
     /**
      * Every package has a 0.10.0 release, unless named in $unreleased (an old
-     * tag and the 0.11 development branch) or in $absent (not on Packagist).
+     * tag and the 0.12 development branch) or in $absent (not on Packagist).
      */
     public function releases(string $package): ?array
     {
@@ -57,7 +69,7 @@ class FakeHost extends Host
             return [];
         }
 
-        return in_array($package, $this->unreleased, true) ? ['0.8.0', '0.11.x-dev', 'dev-main'] : ['0.11.0', '0.10.0', '0.11.x-dev', 'dev-main'];
+        return in_array($package, $this->unreleased, true) ? ['0.8.0', '0.12.x-dev', 'dev-main'] : ['0.12.0', '0.10.0', '0.12.x-dev', 'dev-main'];
     }
 
     public function phpBinary(): string
@@ -123,6 +135,33 @@ class FakeHost extends Host
     public function exists(string $path): bool
     {
         return in_array($path, $this->files, true);
+    }
+
+    public function read(string $path): ?string
+    {
+        return $this->contents[$path] ?? null;
+    }
+
+    public function fetch(string $url): ?string
+    {
+        return $this->pages[$url] ?? null;
+    }
+
+    public function realPath(string $path): string
+    {
+        return $this->links[$path] ?? $path;
+    }
+
+    public function temporaryDirectory(): string
+    {
+        return $this->temporary[] = '/tmp/venusian-installer-'.(count($this->temporary) + 1);
+    }
+
+    public function write(string $path, string $contents): bool
+    {
+        $this->contents[$path] = $contents;
+
+        return true;
     }
 
     public function remove(string $path): void

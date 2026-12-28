@@ -8,10 +8,10 @@ namespace Venusian\Installer\Enums;
  */
 enum Toolkit: string
 {
-    case APPKIT = 'jovian/venusian-appkit:^0.11';
-    case GTK = 'jovian/venusian-gtk:^0.11';
-    case QT = 'jovian/venusian-qt:^0.11';
-    case RAVEN = 'jovian/venusian-raven:^0.11';
+    case APPKIT = 'jovian/topside-appkit:^0.12';
+    case GTK = 'jovian/topside-gtk:^0.12';
+    case QT = 'jovian/topside-qt:^0.12';
+    case RAVEN = 'jovian/topside-raven:^0.12';
 
     /** The name it goes by: appkit, gtk, qt, raven. */
     public function key(): string
@@ -34,21 +34,6 @@ enum Toolkit: string
             self::QT => FirstPartyExtension::QT,
             self::RAVEN => FirstPartyExtension::RAVEN,
         };
-    }
-
-    /**
-     * Every extension the adapter needs loaded on this operating system. GTK
-     * runs on NSApplication on macOS, and its adapter refuses to start there
-     * without ext-appkit.
-     *
-     * @param  string  $os_family  A PHP_OS_FAMILY value.
-     * @return list<FirstPartyExtension>
-     */
-    public function extensionsOn(string $os_family): array
-    {
-        return $this === self::GTK && $os_family === 'Darwin'
-            ? [FirstPartyExtension::GTK, FirstPartyExtension::APPKIT]
-            : [$this->extension()];
     }
 
     public function description(): string

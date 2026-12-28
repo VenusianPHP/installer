@@ -5,6 +5,7 @@ namespace Venusian\Installer\Workflows\Topside;
 use ProjectSaturnStudios\PocketFlow\Node;
 use Venusian\Installer\Enums\FirstPartyExtension;
 use Venusian\Installer\Enums\Toolkit;
+use Venusian\Installer\Enums\ToolkitEnvironment;
 use Venusian\Installer\Enums\VideoPackage;
 use Venusian\Installer\Host;
 use Venusian\Installer\ProcessRunner;
@@ -16,8 +17,10 @@ use Venusian\Installer\Workflows\Extensions\ExtensionsFlow;
  * each adapter with `composer require`. An adapter is required only once
  * every extension it needs loads in the PHP binary running the installer,
  * since its composer.json requires them. The extension flow offers gstreamer
- * with gtk or raven; a video package is then required once its extension
- * loads and the adapter of a toolkit it plays for is installed.
+ * with gtk or raven and avkit with appkit; a video package is then required once its extension
+ * loads and the adapter of a toolkit it plays for is installed. The first
+ * toolkit installed is named in the application's .env as the one its
+ * windows open on, since Topside picks none by itself.
  */
 class ToolkitInstallNode extends Node
 {
@@ -45,17 +48,8 @@ class ToolkitInstallNode extends Node
      */
     public function exec(mixed $prep_res): mixed
     {
-        $os = $this->host->osFamily();
         $toolkits = array_map(fn (string $value): Toolkit => Toolkit::from($value), $prep_res['selected']);
-
-        $catalog = [];
-        foreach ($toolkits as $toolkit) {
-            foreach ($toolkit->extensionsOn($os) as $extension) {
-                if(!in_array($extension, $catalog, true)) {
-                    $catalog[] = $extension;
-                }
-            }
-        }
+        $catalog = array_map(fn (Toolkit $toolkit): FirstPartyExtension => $toolkit->extension(), $toolkits);
 
         $extensions = [
             'interactive' => $prep_res['interactive'],
@@ -67,13 +61,9 @@ class ToolkitInstallNode extends Node
         $results = [];
 
         foreach ($toolkits as $toolkit) {
-            $missing = array_values(array_filter(
-                $toolkit->extensionsOn($os),
-                fn (FirstPartyExtension $extension): bool => !$this->runner->succeeds([$php, '--ri', $extension->extension()]),
-            ));
+            $name = $toolkit->extension()->extension();
 
-            if($missing !== []) {
-                $name = $missing[0]->extension();
+            if(!$this->runner->succeeds([$php, '--ri', $name])) {
                 $why = $extensions['extension_results'][$name] ?? $extensions['extensions_note'] ?? 'not loaded';
                 $results[$toolkit->key()] = "not installed: ext-{$name} ({$why})";
 
@@ -99,7 +89,51 @@ class ToolkitInstallNode extends Node
             }
         }
 
+        $default = $this->nameDefault($toolkits, $results, $prep_res['directory']);
+
+        if(!is_null($default)) {
+            $results['default'] = $default;
+        }
+
         return ['results' => $results, 'extensions' => $extensions];
+    }
+
+    /**
+     * Names the first installed toolkit as ui-toolkits.default through
+     * UI_TOOLKITS_DEFAULT_LIBRARY in the application's .env, unless the file
+     * names one already. Null when no toolkit was installed.
+     *
+     * @param  list<Toolkit>  $toolkits
+     * @param  array<string, string>  $results
+     */
+    private function nameDefault(array $toolkits, array $results, string $directory): ?string
+    {
+        $installed = array_values(array_filter($toolkits, fn (Toolkit $toolkit): bool => ($results[$toolkit->key()] ?? null) === 'installed'));
+
+        if($installed === []) {
+            return null;
+        }
+
+        $key = $installed[0]->key();
+        $variable = ToolkitEnvironment::DEFAULT_LIBRARY->value;
+        $path = "{$directory}/.env";
+        $env = $this->host->read($path);
+
+        if(is_null($env)) {
+            return "not named: {$path} cannot be read, so set {$variable}={$key} there";
+        }
+
+        if(preg_match('/^'.preg_quote($variable, '/').'=(\S+)/m', $env, $match) === 1) {
+            return "{$match[1]}, as .env already names it";
+        }
+
+        $env = preg_match('/^'.preg_quote($variable, '/').'=\s*$/m', $env) === 1
+            ? (string) preg_replace('/^'.preg_quote($variable, '/').'=\s*$/m', "{$variable}={$key}", $env, 1)
+            : rtrim($env, "\n")."\n\n{$variable}={$key}\n";
+
+        return $this->host->write($path, $env)
+            ? "{$key} ({$variable} in .env)"
+            : "not named: {$path} cannot be written, so set {$variable}={$key} there";
     }
 
     /**

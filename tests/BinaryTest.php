@@ -28,8 +28,8 @@ it('registers new, install:ext, install:toolkit-ext and install:sdk in bin/venus
 
     expect($process->getExitCode())->toBe(0)
         ->and($process->getOutput())->toMatch('/^new\s+Create a new Venusian PHP application$/m')
-        ->and($process->getOutput())->toMatch('/^install:ext\s+Install Venusian\'s first-party PHP extensions through PIE$/m')
-        ->and($process->getOutput())->toMatch('/^install:toolkit-ext\s+Install the PHP extensions Topside\'s toolkits run on through PIE$/m')
+        ->and($process->getOutput())->toMatch('/^install:ext\s+Install Venusian\'s first-party PHP extensions: from Homebrew or apt, through PIE, or by clone and installer$/m')
+        ->and($process->getOutput())->toMatch('/^install:toolkit-ext\s+Install the PHP extensions Topside\'s toolkits run on: from Homebrew or apt, through PIE, or by clone and installer$/m')
         ->and($process->getOutput())->toMatch('/^install:sdk\s+Install venusian\/build, which adds the build command$/m')
         ->and($process->getOutput())->not->toContain('probe-tool');
 });

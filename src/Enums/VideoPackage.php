@@ -9,9 +9,10 @@ namespace Venusian\Installer\Enums;
  */
 enum VideoPackage: string
 {
-    case GSTREAMER = 'jovian/venusian-gstreamer:^0.11.0';
+    case GSTREAMER = 'jovian/topside-gstreamer:^0.12';
+    case AVKIT = 'jovian/topside-avkit:^0.12';
 
-    /** The name it goes by: gstreamer. */
+    /** The name it goes by: gstreamer, avkit. */
     public function key(): string
     {
         return strtolower($this->name);
@@ -28,6 +29,7 @@ enum VideoPackage: string
     {
         return match ($this) {
             self::GSTREAMER => FirstPartyExtension::GSTREAMER,
+            self::AVKIT => FirstPartyExtension::AVKIT,
         };
     }
 
@@ -40,6 +42,7 @@ enum VideoPackage: string
     {
         return match ($this) {
             self::GSTREAMER => [Toolkit::GTK, Toolkit::RAVEN],
+            self::AVKIT => [Toolkit::APPKIT],
         };
     }
 }

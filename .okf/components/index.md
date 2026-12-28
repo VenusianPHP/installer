@@ -13,7 +13,7 @@ Public surface of `venusian/installer`.
 * [NewApplicationCommand](new-application-command.md) - `new` command; arg `name`; callout outcomes; exit codes.
 * [InstallExtensionCommand and InstallToolkitExtensionCommand](install-extension-command.md) - `install:ext {ext?}` (epoll, kqueue, multicurl), `install:toolkit-ext {ext?}` (appkit, gtk, qt, raven).
 * [InstallSdkCommand and ToolCommands](install-sdk-command.md) - `install:sdk` (venusian/build) and the commands of installed `venusian-tool` packages.
-* [ComposerProjectCreator](composer-project-creator.md) - removed in 0.11.0. (`deprecated`)
+* [ComposerProjectCreator](composer-project-creator.md) - removed in 0.12.0. (`deprecated`)
 * [ProcessRunner](process-runner.md) - Process exit-code / stdout helper.
 * [Host](host.md) - The machine and the PHP binary running the installer.
 * [ChecklistPrompt](checklist-prompt.md) - Multi-select with disabled rows.

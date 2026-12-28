@@ -5,16 +5,17 @@ use Venusian\Installer\Enums\PiePackage;
 use Venusian\Installer\Enums\Toolkit;
 use Venusian\Installer\Enums\VideoPackage;
 
-it('pins each first-party extension to its 0.11 line on Packagist', function () {
+it('pins each first-party extension to its 0.12 line on Packagist', function () {
     expect(array_map(fn (FirstPartyExtension $extension): string => $extension->value, FirstPartyExtension::cases()))->toBe([
-        'php-io-extensions/epoll:^0.11',
-        'php-io-extensions/kqueue:^0.11',
-        'php-io-extensions/multicurl:^0.11',
-        'php-io-extensions/appkit:^0.11',
-        'php-io-extensions/gtk:^0.11',
-        'php-io-extensions/qt:^0.11',
-        'php-io-extensions/raven:^0.11',
-        'php-io-extensions/gstreamer:^0.11',
+        'php-io-extensions/epoll:^0.12',
+        'php-io-extensions/kqueue:^0.12',
+        'php-io-extensions/multicurl:^0.12',
+        'php-io-extensions/appkit:^0.12',
+        'php-io-extensions/gtk:^0.12',
+        'php-io-extensions/qt:^0.12',
+        'php-io-extensions/raven:^0.12',
+        'php-io-extensions/gstreamer:^0.12',
+        'php-io-extensions/avkit:^0.12',
     ]);
 });
 
@@ -25,8 +26,8 @@ it('splits the catalog into the core extensions and the ones Topside\'s toolkits
 
 it('splits a value into its package and release line, and finds a case by name', function () {
     expect(FirstPartyExtension::RAVEN->package())->toBe('php-io-extensions/raven')
-        ->and(FirstPartyExtension::RAVEN->line())->toBe('0.11')
-        ->and(FirstPartyExtension::RAVEN->developmentToken())->toBe('php-io-extensions/raven:0.11.x-dev')
+        ->and(FirstPartyExtension::RAVEN->line())->toBe('0.12')
+        ->and(FirstPartyExtension::RAVEN->developmentToken())->toBe('php-io-extensions/raven:0.12.x-dev')
         ->and(FirstPartyExtension::named('Qt'))->toBe(FirstPartyExtension::QT)
         ->and(FirstPartyExtension::named('qt', FirstPartyExtension::core()))->toBeNull()
         ->and(FirstPartyExtension::named('gd'))->toBeNull();
@@ -34,22 +35,27 @@ it('splits a value into its package and release line, and finds a case by name',
 
 it('names each extension as PHP loads it', function () {
     expect(array_map(fn (FirstPartyExtension $extension): string => $extension->extension(), FirstPartyExtension::cases()))
-        ->toBe(['epoll', 'kqueue', 'multicurl', 'appkit', 'gtk', 'qt', 'raven', 'gstreamer']);
+        ->toBe(['epoll', 'kqueue', 'multicurl', 'appkit', 'gtk', 'qt', 'raven', 'gstreamer', 'avkit']);
 });
 
-it('offers gstreamer along with gtk and raven, once pkg-config finds GStreamer 1.24.2', function () {
+it('offers gstreamer along with gtk and raven, once pkg-config finds GStreamer 1.24.2, and avkit along with appkit', function () {
     expect(array_map(fn (FirstPartyExtension $extension): array => $extension->companions(), FirstPartyExtension::cases()))->toBe([
-        [], [], [], [], [FirstPartyExtension::GSTREAMER], [], [FirstPartyExtension::GSTREAMER], [],
+        [], [], [], [FirstPartyExtension::AVKIT], [FirstPartyExtension::GSTREAMER], [], [FirstPartyExtension::GSTREAMER], [], [],
     ])
+        ->and(FirstPartyExtension::AVKIT->unsupportedOn('Linux'))->toBe('macOS only')
+        ->and(FirstPartyExtension::AVKIT->unsupportedOn('Darwin'))->toBeNull()
+        ->and(VideoPackage::AVKIT->value)->toBe('jovian/topside-avkit:^0.12')
+        ->and(VideoPackage::AVKIT->extension())->toBe(FirstPartyExtension::AVKIT)
+        ->and(VideoPackage::AVKIT->toolkits())->toBe([Toolkit::APPKIT])
         ->and(FirstPartyExtension::GSTREAMER->pkgConfigModules())->toBe('gstreamer-1.0 >= 1.24.2 gstreamer-app-1.0 >= 1.24.2 gstreamer-video-1.0 >= 1.24.2 gstreamer-audio-1.0 >= 1.24.2 gstreamer-pbutils-1.0 >= 1.24.2')
         ->and(FirstPartyExtension::RAVEN->pkgConfigModules())->toBeNull()
         ->and(FirstPartyExtension::core())->not->toContain(FirstPartyExtension::GSTREAMER)
         ->and(FirstPartyExtension::toolkits())->not->toContain(FirstPartyExtension::GSTREAMER);
 });
 
-it('pins the GStreamer video package to ^0.11.0, over ext-gstreamer, for gtk and raven', function () {
-    expect(VideoPackage::GSTREAMER->value)->toBe('jovian/venusian-gstreamer:^0.11.0')
-        ->and(VideoPackage::GSTREAMER->package())->toBe('jovian/venusian-gstreamer')
+it('pins the GStreamer video package to ^0.12, over ext-gstreamer, for gtk and raven', function () {
+    expect(VideoPackage::GSTREAMER->value)->toBe('jovian/topside-gstreamer:^0.12')
+        ->and(VideoPackage::GSTREAMER->package())->toBe('jovian/topside-gstreamer')
         ->and(VideoPackage::GSTREAMER->key())->toBe('gstreamer')
         ->and(VideoPackage::GSTREAMER->extension())->toBe(FirstPartyExtension::GSTREAMER)
         ->and(VideoPackage::GSTREAMER->toolkits())->toBe([Toolkit::GTK, Toolkit::RAVEN]);
@@ -88,23 +94,20 @@ it('describes each extension in a few words', function () {
     }
 });
 
-it('pins each toolkit adapter to its 0.11 line and names the extension it runs on', function () {
+it('pins each toolkit adapter to its 0.12 line and names the extension it runs on', function () {
     expect(array_map(fn (Toolkit $toolkit): string => $toolkit->value, Toolkit::cases()))->toBe([
-        'jovian/venusian-appkit:^0.11',
-        'jovian/venusian-gtk:^0.11',
-        'jovian/venusian-qt:^0.11',
-        'jovian/venusian-raven:^0.11',
+        'jovian/topside-appkit:^0.12',
+        'jovian/topside-gtk:^0.12',
+        'jovian/topside-qt:^0.12',
+        'jovian/topside-raven:^0.12',
     ])
-        ->and(Toolkit::QT->package())->toBe('jovian/venusian-qt')
+        ->and(Toolkit::QT->package())->toBe('jovian/topside-qt')
         ->and(Toolkit::QT->key())->toBe('qt')
         ->and(array_map(fn (Toolkit $toolkit): FirstPartyExtension => $toolkit->extension(), Toolkit::cases()))->toBe(FirstPartyExtension::toolkits());
 });
 
-it('needs ext-appkit for GTK on macOS only', function () {
-    expect(Toolkit::GTK->extensionsOn('Darwin'))->toBe([FirstPartyExtension::GTK, FirstPartyExtension::APPKIT])
-        ->and(Toolkit::GTK->extensionsOn('Linux'))->toBe([FirstPartyExtension::GTK])
-        ->and(Toolkit::QT->extensionsOn('Darwin'))->toBe([FirstPartyExtension::QT])
-        ->and(Toolkit::APPKIT->unsupportedOn('Linux'))->toBe('macOS only')
+it('has appkit on macOS only, and the other three there too', function () {
+    expect(Toolkit::APPKIT->unsupportedOn('Linux'))->toBe('macOS only')
         ->and(Toolkit::RAVEN->unsupportedOn('Darwin'))->toBeNull();
 });
 

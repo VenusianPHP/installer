@@ -317,10 +317,6 @@ class PackagistReleaseWatcher
             $error = curl_error($curl);
         } catch (Throwable) {
             return false;
-        } finally {
-            if (is_resource($curl) || $curl instanceof \CurlHandle) {
-                curl_close($curl);
-            }
         }
 
         if ($error !== '' || $response === false) {

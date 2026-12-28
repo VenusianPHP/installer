@@ -119,7 +119,7 @@ class Host
 
     /**
      * The versions Packagist lists for a package, tagged releases then
-     * development branches ("0.10.x-dev"), without a leading "v". Empty when
+     * development branches ("0.12.x-dev"), without a leading "v". Empty when
      * it lists none; null when Packagist could not be asked.
      *
      * @return ?list<string>
@@ -159,6 +159,56 @@ class Host
         }
 
         return array_map(fn (array $version): string => ltrim((string) $version['version'], 'v'), array_values($versions));
+    }
+
+    /** The body a URL answers with, or null when it answers with none: not found, or not reached. */
+    public function fetch(string $url): ?string
+    {
+        $context = stream_context_create(['http' => [
+            'timeout' => InstallerReleaseChannel::HTTP_TIMEOUT_SECONDS->value,
+            'header' => 'User-Agent: '.InstallerPackage::USER_AGENT->value,
+        ]]);
+
+        $body = @file_get_contents($url, false, $context);
+
+        return $body === false ? null : $body;
+    }
+
+    /** The path with every link in it followed, or the path itself when it cannot be resolved. */
+    public function realPath(string $path): string
+    {
+        $real = realpath($path);
+
+        return $real === false ? $path : $real;
+    }
+
+    /** A new, empty directory of the caller's own under the system's temporary directory. */
+    public function temporaryDirectory(): string
+    {
+        $path = sys_get_temp_dir().'/venusian-installer-'.bin2hex(random_bytes(6));
+        (new Filesystem)->mkdir($path, 0700);
+
+        return $path;
+    }
+
+    /** A file's contents, or null when it cannot be read. */
+    public function read(string $path): ?string
+    {
+        $contents = is_file($path) ? @file_get_contents($path) : false;
+
+        return $contents === false ? null : $contents;
+    }
+
+    /** Writes a file, answering whether it could. */
+    public function write(string $path, string $contents): bool
+    {
+        try {
+            (new Filesystem)->dumpFile($path, $contents);
+        } catch (IOExceptionInterface) {
+            return false;
+        }
+
+        return true;
     }
 
     public function exists(string $path): bool

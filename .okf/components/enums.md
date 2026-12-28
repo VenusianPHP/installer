@@ -17,8 +17,8 @@ sources:
     resource: src/Enums/BuildPackage.php
     title: BuildPackage
   - id: kernel
-    resource: src/Enums/MainKernel.php
-    title: MainKernel
+    resource: src/Enums/PresentationMode.php
+    title: PresentationMode
   - id: video
     resource: src/Enums/VideoPackage.php
     title: VideoPackage
@@ -53,7 +53,7 @@ Backed PHP enums under `src/Enums/`. Cases are FULLY UPPERCASE. No class-level c
 
 | Case | Value |
 |------|-------|
-| `VENUSIAN` | `venusian/venusian:^0.11.4` — the create-project token |
+| `VENUSIAN` | `venusian/venusian:^0.12` — the create-project token |
 | `CONSOLE` | `computer` — the skeleton's console, run as `[php, 'computer', …]` |
 | `ENTRY` | `main` — the skeleton's entry script, the entry-script prompt's default |
 | `APPLICATION` | `MainApplication` — the skeleton's main application, the class-name prompt's default |
@@ -64,8 +64,8 @@ Backed PHP enums under `src/Enums/`. Cases are FULLY UPPERCASE. No class-level c
 
 | Case | Value |
 |------|-------|
-| `COMPOSER` | `venusian/topside:^0.11` — what `composer require` takes |
-| `INSTALL_COMMAND` | `install:topside` — Topside's command that sets the skeleton up for toolkit windows |
+| `COMPOSER` | `venusian/topside:^0.12` — what `composer require` takes |
+| `INSTALL_COMMAND` | `topside:install` — Topside's command that sets the skeleton up for toolkit windows |
 
 [^topside][^enums-test]
 
@@ -73,19 +73,21 @@ Backed PHP enums under `src/Enums/`. Cases are FULLY UPPERCASE. No class-level c
 
 | Case | Value |
 |------|-------|
-| `COMPOSER` | `venusian/build:^0.11` — what `composer global require` takes |
+| `COMPOSER` | `venusian/build:^0.12` — what `composer global require` takes |
 | `TOOL_TYPE` | `venusian-tool` — the Composer package type whose commands the installer adds |
 
 [^build][^enums-test]
 
-# MainKernel (`string`)
+# PresentationMode (`string`)
 
-| Case | Value |
-|------|-------|
-| `APPLICATION_KERNEL` | `ApplicationKernel` |
-| `TOOLKIT_APPLICATION` | `ToolkitApplication` — the kernel prompt's default |
+| Case | Value | `kernel()` |
+|------|-------|------------|
+| `TOOLKIT` | `toolkit` — the prompt's default | `WindowedMVCApplication` |
+| `STAGED` | `staged` | `WindowStageApplication` |
+| `MAPPED` | `mapped` | `DisplayApplication` |
+| `PANEL` | `panel` | `DisplayApplication` |
 
-What `install:topside --kernel` takes.[^kernel][^enums-test]
+What `topside:install --mode` takes; `description()` is the prompt's row.[^kernel][^enums-test]
 
 # FirstPartyExtension (`string`)
 
@@ -93,26 +95,26 @@ Value = the token `pie install` takes: Packagist package + version line.[^extens
 
 | Case | Value | `unsupportedOn($os_family)` |
 |------|-------|-----------------------------|
-| `EPOLL` | `php-io-extensions/epoll:^0.11` | `Linux only` unless `Linux` |
-| `KQUEUE` | `php-io-extensions/kqueue:^0.11` | `macOS only` unless `Darwin` |
-| `MULTICURL` | `php-io-extensions/multicurl:^0.11` | `not on Windows` on `Windows` |
-| `APPKIT` | `php-io-extensions/appkit:^0.11` | `macOS only` unless `Darwin` |
-| `GTK`, `QT`, `RAVEN`, `GSTREAMER` | `php-io-extensions/{name}:^0.11` | `Linux and macOS only` unless `Linux` or `Darwin` |
+| `EPOLL` | `php-io-extensions/epoll:^0.12` | `Linux only` unless `Linux` |
+| `KQUEUE` | `php-io-extensions/kqueue:^0.12` | `macOS only` unless `Darwin` |
+| `MULTICURL` | `php-io-extensions/multicurl:^0.12` | `not on Windows` on `Windows` |
+| `APPKIT`, `AVKIT` | `php-io-extensions/{name}:^0.12` | `macOS only` unless `Darwin` |
+| `GTK`, `QT`, `RAVEN`, `GSTREAMER` | `php-io-extensions/{name}:^0.12` | `Linux and macOS only` unless `Linux` or `Darwin` |
 
-`extension()` = lowercase case name (each package's `php-ext.extension-name`). `core()` = `[EPOLL, KQUEUE, MULTICURL]` (`new`, `install:ext`). `toolkits()` = `[APPKIT, GTK, QT, RAVEN]` (`install:toolkit-ext`). `named($name, ?$catalog)` = case by extension name, case-insensitive, within the catalog (every case when null), or `null`. `package()` = value without the version line. `line()` = `0.11`. `developmentToken()` = `package:0.11.x-dev`. `description()` = the few words shown in the list. `companions()` = what is offered along with it: `[GSTREAMER]` for `GTK` and `RAVEN`, none for the rest; gstreamer is in neither `core()` nor `toolkits()`. `pkgConfigModules()` = the pkg-config modules a companion is offered only with: GStreamer 1.24.2 for `GSTREAMER`, `null` for the rest. The OS families follow each package's `php-ext.os-families`.
+`extension()` = lowercase case name (each package's `php-ext.extension-name`). `core()` = `[EPOLL, KQUEUE, MULTICURL]` (`new`, `install:ext`). `toolkits()` = `[APPKIT, GTK, QT, RAVEN]` (`install:toolkit-ext`). `named($name, ?$catalog)` = case by extension name, case-insensitive, within the catalog (every case when null), or `null`. `package()` = value without the version line. `line()` = `0.12`. `developmentToken()` = `package:0.12.x-dev`. `description()` = the few words shown in the list. `companions()` = what is offered along with it: `[GSTREAMER]` for `GTK` and `RAVEN`, none for the rest; gstreamer is in neither `core()` nor `toolkits()`. `pkgConfigModules()` = the pkg-config modules a companion is offered only with: GStreamer 1.24.2 for `GSTREAMER`, `null` for the rest. The OS families follow each package's `php-ext.os-families`.
 
 # Toolkit (`string`)
 
 Value = the `composer require` token of the jovian adapter.[^toolkit][^extension-test]
 
-| Case | Value | `extensionsOn('Darwin')` | `extensionsOn('Linux')` |
-|------|-------|--------------------------|--------------------------|
-| `APPKIT` | `jovian/venusian-appkit:^0.11` | appkit | appkit (disabled: `macOS only`) |
-| `GTK` | `jovian/venusian-gtk:^0.11` | gtk, appkit | gtk |
-| `QT` | `jovian/venusian-qt:^0.11` | qt | qt |
-| `RAVEN` | `jovian/venusian-raven:^0.11` | raven | raven |
+| Case | Value | `extension()` |
+|------|-------|---------------|
+| `APPKIT` | `jovian/topside-appkit:^0.12` | appkit (`macOS only` elsewhere) |
+| `GTK` | `jovian/topside-gtk:^0.12` | gtk |
+| `QT` | `jovian/topside-qt:^0.12` | qt |
+| `RAVEN` | `jovian/topside-raven:^0.12` | raven |
 
-`key()` = lowercase name. `package()`, `extension()` (the extension its adapter is written over), `description()` and `unsupportedOn()` come from that extension. GTK needs ext-appkit on macOS because its adapter refuses to start there without it ([Topside flow](/core/topside-flow.md)).
+`key()` = lowercase name. `package()`, `extension()` (the extension its adapter is written over), `description()` and `unsupportedOn()` come from that extension. Each toolkit needs its own extension and no other ([Topside flow](/core/topside-flow.md)).
 
 # VideoPackage (`string`)
 
@@ -120,9 +122,30 @@ Value = the `composer require` token of a jovian video package.[^video][^extensi
 
 | Case | Value | `extension()` | `toolkits()` |
 |------|-------|---------------|--------------|
-| `GSTREAMER` | `jovian/venusian-gstreamer:^0.11.0` | `GSTREAMER` | `GTK`, `RAVEN` |
+| `GSTREAMER` | `jovian/topside-gstreamer:^0.12` | `GSTREAMER` | `GTK`, `RAVEN` |
+| `AVKIT` | `jovian/topside-avkit:^0.12` | `AVKIT` | `APPKIT` |
 
-`key()` = lowercase name; `package()` = value without the version line. The gtk and raven adapters suggest it for their `gstreamer` video driver.
+`key()` = lowercase name; `package()` = value without the version line. Each is required after the adapter of a toolkit it plays for, once its extension loads.
+
+# InstallRoute, PackageSource, AptRelease (`string`)
+
+| Enum | Cases | Used by |
+|---|---|---|
+| `InstallRoute` | `PACKAGES` `packages`, `PIE` `pie`, `INSTALLER` `installer`: what `--via` takes; `label($os)` is Homebrew or apt for packages | `RouteNode` |
+| `PackageSource` | the apt repository's URL, key URL, keyring and list paths, the tap, the PHP tap, and the tap's raw formula URL; `aptLine()`, `aptIndex()`, `brewFormula()` | `RouteNode`, `PackageInstallNode` |
+| `AptRelease` | `TRIXIE`, `NOBLE`, `RESOLUTE`: the codenames the apt repository publishes for | `RouteNode` |
+
+`FirstPartyExtension` gives each route its names: `systemPackage($series)` (`php8.4-zts-appkit`), `repository()`, `tagPattern()` (`v0.12.*`) and `installerScript($os)` (`install-macos.sh`, `install-debian-trixie.sh`). Tests: `tests/Workflows/ExtensionRoutesTest.php`.
+
+# ScrapyardPackage, ScrapyardAdapter, ToolkitEnvironment (`string`)
+
+| Enum | Cases |
+|---|---|
+| `ScrapyardPackage` | `COMPOSER` `scrapyard-io/framework:^0.12`, `INSTALL_COMMAND` `scrapyard-io:install` |
+| `ScrapyardAdapter` | `NATIVE` `microscrap/scrapyard-linux:^0.12` (`Linux only` elsewhere), `FTDI` `microscrap/scrapyard-ftdi:^0.12` (`not on Windows`); `key()` is the `--driver` name |
+| `ToolkitEnvironment` | `DEFAULT_LIBRARY` `UI_TOOLKITS_DEFAULT_LIBRARY`: what the toolkit step writes into `.env` |
+
+See [Scrapyard flow](/core/scrapyard-flow.md) and [Topside flow](/core/topside-flow.md). Tests: `tests/Enums/EnumsTest.php`.
 
 # PiePackage (`string`)
 
@@ -161,7 +184,7 @@ Used by `PieFinderNode` and `PieInstallNode` ([ExtensionsFlow](/core/extensions-
 [^skeleton]: SkeletonPackage
 [^topside]: TopsidePackage
 [^build]: BuildPackage
-[^kernel]: MainKernel
+[^kernel]: PresentationMode
 [^video]: VideoPackage
 [^package]: InstallerPackage
 [^channel]: InstallerReleaseChannel

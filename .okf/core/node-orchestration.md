@@ -50,10 +50,13 @@ ProjectCreationNode ── non-zero exit: null, flow stops
 ExtensionsFlow   (a Flow run as one node; always returns "offer-topside")
         |  "offer-topside"
         v
-TopsideOfferNode → TopsideNamesNode → TopsideInstallNode → ToolkitOfferNode → ToolkitSelectNode → ToolkitInstallNode
+TopsideFlow      (a Flow run as one node; always returns "offer-scrapyard")
+        |  "offer-scrapyard"
+        v
+ScrapyardFlow    (a Flow run as one node; the last)
 ```
 
-[ExtensionsFlow](extensions-flow.md) = the extension step. [Topside flow](topside-flow.md) = Topside and the toolkit SDKs. Everything after `ProjectCreationNode` is optional: each step ends with a note in the bag and the application stays.
+[ExtensionsFlow](extensions-flow.md) = the extension step. [Topside flow](topside-flow.md) = Topside and the toolkit SDKs. [Scrapyard flow](scrapyard-flow.md) = ScrapyardIO and its adapter. Everything after `ProjectCreationNode` is optional: each of the three flows ends with a note or a result in the bag, returns its `then` however it ended (declined, failed, or stopped by an error, which becomes its note), and the application stays.
 
 # One PHP binary
 
@@ -104,7 +107,7 @@ Sets `$shared['directory']`, returns `'find-composer'`.[^start][^flow-test]
 Runs through `ProcessRunner`:[^create][^flow-test]
 
 ```
-[...composer_command, 'create-project', 'venusian/venusian:^0.11.4', directory, '--remove-vcs', '--prefer-dist']
+[...composer_command, 'create-project', 'venusian/venusian:^0.12', directory, '--remove-vcs', '--prefer-dist']
 ```
 
 with `output_callback`. `$shared['success'] = ($exit === 0)`.

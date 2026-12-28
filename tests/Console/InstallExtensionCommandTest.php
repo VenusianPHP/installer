@@ -61,7 +61,7 @@ it('lists epoll, kqueue and multicurl with nothing selected, and marks what cann
 
     expect($frame)->toContain('– epoll — event loop waiting on Linux (Linux only)')
         ->and($frame)->toContain('– kqueue — event loop waiting on macOS (installed)')
-        ->and($frame)->toContain('◻ multicurl — HTTP requests that run on the event loop [0.11.x-dev]')
+        ->and($frame)->toContain('◻ multicurl — HTTP requests that run on the event loop [0.12.x-dev]')
         ->and($frame)->not->toContain('appkit')
         ->and($frame)->not->toContain('Install first-party PHP extensions?')
         ->and($frame)->toContain('None selected.')
@@ -79,20 +79,24 @@ it('lists appkit, gtk, qt and raven from install:toolkit-ext, appkit for macOS o
     expect($frame)->toContain('– appkit — native macOS windows and controls (macOS only)')
         ->and($frame)->toContain('gtk — GTK 4 windows and controls')
         ->and($frame)->toContain('– qt — Qt 6 windows and controls (installed)')
-        ->and($frame)->toContain('– raven — Raven windows and controls (not on Packagist at 0.11)')
+        ->and($frame)->toContain('– raven — Raven windows and controls (not on Packagist at 0.12)')
         ->and($frame)->not->toContain('epoll')
-        ->and(installs($runner))->toBe(['php-io-extensions/gtk:^0.11'])
+        ->and(installs($runner))->toBe(['php-io-extensions/gtk:^0.12'])
         ->and($exit)->toBe(0);
 });
 
-it('offers appkit from install:toolkit-ext on macOS', function () {
+it('offers appkit from install:toolkit-ext on macOS, and avkit with it', function (array $keys, array $installed) {
     $host = new FakeHost(os: 'Darwin', executables: ['pie' => '/usr/local/bin/pie']);
 
-    [$exit, $runner] = installExt($host, ext: 'appkit', command: InstallToolkitExtensionCommand::class);
+    [$exit, $runner] = installExt($host, $keys, ext: 'appkit', command: InstallToolkitExtensionCommand::class);
 
-    expect(installs($runner))->toBe(['php-io-extensions/appkit:^0.11'])
+    expect(Prompt::strippedContent())->toContain('Install avkit as well?')
+        ->and(installs($runner))->toBe($installed)
         ->and($exit)->toBe(0);
-});
+})->with([
+    'avkit declined' => [['n', Key::ENTER], ['php-io-extensions/appkit:^0.12']],
+    'avkit accepted' => [[Key::ENTER], ['php-io-extensions/appkit:^0.12', 'php-io-extensions/avkit:^0.12']],
+]);
 
 it('installs the rows selected from the list', function () {
     $host = new FakeHost(os: 'Linux', executables: ['pie' => '/usr/local/bin/pie']);
@@ -100,7 +104,7 @@ it('installs the rows selected from the list', function () {
     // Opens on epoll (kqueue is disabled on Linux). Select it, then End for multicurl.
     [$exit, $runner] = installExt($host, [Key::SPACE, Key::END[0], Key::SPACE, Key::ENTER]);
 
-    expect(installs($runner))->toBe(['php-io-extensions/epoll:^0.11', 'php-io-extensions/multicurl:^0.11'])
+    expect(installs($runner))->toBe(['php-io-extensions/epoll:^0.12', 'php-io-extensions/multicurl:^0.12'])
         ->and(Prompt::strippedContent())->toContain('Extensions Installed')
         ->and($exit)->toBe(0);
 });
@@ -110,7 +114,7 @@ it('installs a named extension without the list, interactive or not', function (
 
     [$exit, $runner] = installExt($host, ext: 'multicurl', interactive: $interactive);
 
-    expect(installs($runner))->toBe(['php-io-extensions/multicurl:^0.11'])
+    expect(installs($runner))->toBe(['php-io-extensions/multicurl:^0.12'])
         ->and(Prompt::strippedContent())->not->toContain('Extensions to install')
         ->and(Prompt::strippedContent())->toContain('Extensions Installed')
         ->and($exit)->toBe(0);
@@ -125,18 +129,18 @@ it('ends with the reason when the named extension cannot be installed', function
 })->with([
     'another operating system' => ['appkit', ['os' => 'Linux'], 'Nothing to install: appkit (macOS only).', 0, InstallToolkitExtensionCommand::class],
     'already loaded' => ['multicurl', ['loaded' => ['multicurl']], 'Nothing to install: multicurl (installed).', 0, InstallExtensionCommand::class],
-    'not on Packagist at 0.11' => ['raven', ['absent' => ['php-io-extensions/raven']], 'not on Packagist at 0.11', 0, InstallToolkitExtensionCommand::class],
+    'not on Packagist at 0.12' => ['raven', ['absent' => ['php-io-extensions/raven']], 'not on Packagist at 0.12', 0, InstallToolkitExtensionCommand::class],
     'not in the core catalog' => ['qt', [], 'Unknown extension [qt]. Choose one of: epoll, kqueue, multicurl.', 1, InstallExtensionCommand::class],
     'not in the topside catalog' => ['epoll', [], 'Unknown extension [epoll]. Choose one of: appkit, gtk, qt, raven.', 1, InstallToolkitExtensionCommand::class],
 ]);
 
-it('installs the 0.11 development branch of an extension with no 0.11 tag', function () {
+it('installs the 0.12 development branch of an extension with no 0.12 tag', function () {
     $host = new FakeHost(os: 'Darwin', executables: ['pie' => '/usr/local/bin/pie'], unreleased: ['php-io-extensions/raven']);
 
     [$exit, $runner] = installExt($host, ext: 'raven', command: InstallToolkitExtensionCommand::class);
 
-    expect(installs($runner))->toBe(['php-io-extensions/raven:0.11.x-dev'])
-        ->and(Prompt::strippedContent())->toContain('installed (0.11.x-dev)')
+    expect(installs($runner))->toBe(['php-io-extensions/raven:0.12.x-dev'])
+        ->and(Prompt::strippedContent())->toContain('installed (0.12.x-dev)')
         ->and(Prompt::strippedContent())->toContain('Extensions Installed')
         ->and($exit)->toBe(0);
 });
@@ -146,7 +150,7 @@ it('prefers the tagged release when both it and the development branch exist', f
 
     [, $runner] = installExt($host, ext: 'kqueue');
 
-    expect(installs($runner))->toBe(['php-io-extensions/kqueue:^0.11']);
+    expect(installs($runner))->toBe(['php-io-extensions/kqueue:^0.12']);
 });
 
 it('leaves an extension installable when Packagist cannot be asked', function () {
@@ -154,7 +158,7 @@ it('leaves an extension installable when Packagist cannot be asked', function ()
 
     [$exit, $runner] = installExt($host, ext: 'qt', command: InstallToolkitExtensionCommand::class);
 
-    expect(installs($runner))->toBe(['php-io-extensions/qt:^0.11'])
+    expect(installs($runner))->toBe(['php-io-extensions/qt:^0.12'])
         ->and($exit)->toBe(0);
 });
 

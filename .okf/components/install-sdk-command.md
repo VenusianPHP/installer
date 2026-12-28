@@ -36,8 +36,8 @@ sources:
 
 | Piece | Value |
 |-------|-------|
-| Runs | `[...Host::phpCommand(composer), 'global', 'require', 'venusian/build:^0.11', '--no-interaction']` through `ProcessRunner`; `composer` found by `Host::find()`, so it runs under the PHP binary running the installer[^command][^command-test] |
-| Package | `BuildPackage::COMPOSER` = `venusian/build:^0.11`[^build] |
+| Runs | `[...Host::phpCommand(composer), 'global', 'require', 'venusian/build:^0.12', '--no-interaction']` through `ProcessRunner`; `composer` found by `Host::find()`, so it runs under the PHP binary running the installer[^command][^command-test] |
+| Package | `BuildPackage::COMPOSER` = `venusian/build:^0.12`[^build] |
 | Exit 0 | composer succeeded; prints "Run `venusian build` inside a Venusian app"[^command-test] |
 | Exit 1 | composer missing (named; nothing runs), or composer failed (its output repeated)[^command-test] |
 

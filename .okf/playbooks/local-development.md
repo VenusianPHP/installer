@@ -1,7 +1,7 @@
 ---
 type: Playbook
 title: Local development
-description: Install and test this installer checkout with Pest v4. No venusian/framework clone is required.
+description: Install and test this installer checkout with Pest v5. No venusian/framework clone is required.
 tags: [playbook, pest, composer, development]
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-24T00:00:00Z" }
 status: draft
@@ -14,7 +14,7 @@ sources:
     title: Local CLI entry
   - id: pest
     resource: tests/Pest.php
-    title: Pest v4 bootstrap
+    title: Pest v5 bootstrap
 ---
 
 # Prerequisites
@@ -42,7 +42,7 @@ This package does **not** path-repo `venusian/framework`. Tests are package-leve
 vendor/bin/pest
 ```
 
-`composer.json` `require-dev` is `pestphp/pest` `^4` and `mockery/mockery` `^1.6`. Specs live under `tests/` (`Venusian\Installer\Tests\`). They do not hit the network, exec a real `composer` or exec `pie`; `BinaryTest` runs `bin/venusian` with the update check off, and `NewApplicationCommandTest` runs `new` against a stand-in `composer` script on a private `PATH`. `tests/Fakes/` holds `FakeHost` and `FakeProcessRunner`; prompts are driven with `Prompt::fake()`.[^pest]
+`composer.json` `require-dev` is `pestphp/pest` `^5` and `mockery/mockery` `^1.6`. Specs live under `tests/` (`Venusian\Installer\Tests\`). They do not hit the network, exec a real `composer` or exec `pie`; `BinaryTest` runs `bin/venusian` with the update check off, and `NewApplicationCommandTest` runs `new` against a stand-in `composer` script on a private `PATH`. `tests/Fakes/` holds `FakeHost` and `FakeProcessRunner`; prompts are driven with `Prompt::fake()`.[^pest]
 
 Named Pest files (109 `it()` cases; 133 tests with datasets):
 
@@ -76,4 +76,4 @@ To try `venusian new` against a local skeleton checkout, add a Composer path rep
 
 [^composer]: Package require / autoload-dev / bin
 [^bin]: Local CLI entry
-[^pest]: Pest v4 bootstrap
+[^pest]: Pest v5 bootstrap

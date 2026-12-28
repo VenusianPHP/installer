@@ -3,16 +3,16 @@
 namespace Venusian\Installer\Workflows\Topside;
 
 use ProjectSaturnStudios\PocketFlow\Node;
-use Venusian\Installer\Enums\MainKernel;
+use Venusian\Installer\Enums\PresentationMode;
 use Venusian\Installer\Enums\SkeletonPackage;
 use Venusian\Installer\Host;
 use function Laravel\Prompts\select;
 use function Laravel\Prompts\text;
 
 /**
- * Asks what install:topside is to call the entry script and the main
- * application, and what the main application extends. Each answer is
- * checked as install:topside checks it, so the run after composer require
+ * Asks what topside:install is to call the entry script and the main
+ * application, and how the application presents itself. Each answer is
+ * checked as topside:install checks it, so the run after composer require
  * does not stop on one.
  */
 class TopsideNamesNode extends Node
@@ -28,7 +28,7 @@ class TopsideNamesNode extends Node
     }
 
     /**
-     * @return array{entry: string, application: string, kernel: string}
+     * @return array{entry: string, application: string, mode: string}
      */
     public function exec(mixed $prep_res): mixed
     {
@@ -46,15 +46,18 @@ class TopsideNamesNode extends Node
             validate: fn (string $name): ?string => $this->applicationError($prep_res, $name),
         );
 
-        $kernels = array_column(MainKernel::cases(), 'value', 'value');
+        $modes = [];
+        foreach (PresentationMode::cases() as $mode) {
+            $modes[$mode->value] = "{$mode->value} — {$mode->description()}";
+        }
 
-        $kernel = select(
-            label: "What should {$application} extend?",
-            options: $kernels,
-            default: MainKernel::TOOLKIT_APPLICATION->value,
+        $mode = select(
+            label: "How does {$application} present itself?",
+            options: $modes,
+            default: PresentationMode::TOOLKIT->value,
         );
 
-        return ['entry' => $entry, 'application' => $application, 'kernel' => (string) $kernel];
+        return ['entry' => $entry, 'application' => $application, 'mode' => (string) $mode];
     }
 
     public function post(mixed &$shared, mixed $prep_res, mixed $exec_res): mixed

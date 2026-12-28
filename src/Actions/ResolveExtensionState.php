@@ -12,7 +12,7 @@ class ResolveExtensionState
      * what `pie install` takes for it: the operating system, then whether this
      * PHP already loads it, then what Packagist lists on its line. A tagged
      * release installs as the enum's value; with none, the line's development
-     * branch (0.11.x-dev) installs instead; with neither, the extension cannot
+     * branch (0.12.x-dev) installs instead; with neither, the extension cannot
      * be installed. Packagist is asked only for an extension that got that
      * far, and an unanswered question leaves the value as the token: PIE asks
      * again and reports what it finds.

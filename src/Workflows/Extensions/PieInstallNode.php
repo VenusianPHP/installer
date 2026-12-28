@@ -3,6 +3,7 @@
 namespace Venusian\Installer\Workflows\Extensions;
 
 use ProjectSaturnStudios\PocketFlow\Node;
+use Venusian\Installer\Enums\FirstPartyExtension;
 use Venusian\Installer\Enums\PiePackage;
 use Venusian\Installer\Host;
 use Venusian\Installer\ProcessRunner;
@@ -78,11 +79,20 @@ class PieInstallNode extends Node
     public function post(mixed &$shared, mixed $prep_res, mixed $exec_res): mixed
     {
         if(is_null($exec_res['pie'])) {
+            // With packages installed before it, the step has results: the extensions left for PIE join them with the reason.
+            if(array_key_exists('extension_results', $shared)) {
+                foreach ($shared['extensions_selected'] as $package) {
+                    $shared['extension_results'][FirstPartyExtension::from($package)->extension()] = "not installed ({$exec_res['note']})";
+                }
+
+                return null;
+            }
+
             $shared['extensions_note'] = $exec_res['note'];
             return null;
         }
 
         $shared['pie_binary'] = $exec_res['pie'];
-        return 'select-extensions';
+        return 'install-extensions';
     }
 }

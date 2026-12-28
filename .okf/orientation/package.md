@@ -1,9 +1,9 @@
 ---
 type: Orientation
 title: Package
-description: venusian/installer 0.11.1 — global Composer CLI that scaffolds Venusian PHP applications, then offers the PHP extensions, Topside and the toolkit SDKs.
+description: venusian/installer 0.12.0 — global Composer CLI that scaffolds Venusian PHP applications, then offers the PHP extensions, Topside and the toolkit SDKs.
 resource: composer.json
-tags: [orientation, installer, venusian, 0.11]
+tags: [orientation, installer, venusian, 0.12]
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-24T00:00:00Z" }
 status: draft
 sources:
@@ -23,18 +23,18 @@ sources:
 
 # What it is
 
-Composer package `venusian/installer` at **0.11.1** — a globally installable Symfony Console CLI whose bin is `bin/venusian`. Successor of `scrapyard-io/installer`.[^composer][^bin]
+Composer package `venusian/installer` at **0.12.0** — a globally installable Symfony Console CLI whose bin is `bin/venusian`. Successor of `scrapyard-io/installer`.[^composer][^bin]
 
 | Field | Value |
 |-------|-------|
 | Name | `venusian/installer`[^composer] |
-| Version | `0.11.1`[^composer] |
+| Version | `0.12.0`[^composer] |
 | PHP | `^8.4\|^8.5\|^8.6`[^composer] |
 | Namespace | `Venusian\Installer\` → `src/`[^composer] |
 | Bin | `bin/venusian`[^composer][^bin] |
 | Commands | `new`, `install:ext`, `install:toolkit-ext`, `install:sdk` |
-| Role | Scaffold a Venusian app via `composer create-project`, offer epoll/kqueue/multicurl through PIE, then venusian/topside and the toolkit SDKs — every process under the PHP binary running the installer |
-| Skeleton | `venusian/venusian:^0.11.4` (`SkeletonPackage::VENUSIAN`)[^skeleton][^enums-test] |
+| Role | Scaffold a Venusian app via `composer create-project`, offer epoll/kqueue/multicurl (from Homebrew or apt, through PIE, or by clone and installer), then venusian/topside and the toolkit SDKs, then scrapyard-io/framework and its adapter — every process under the PHP binary running the installer |
+| Skeleton | `venusian/venusian:^0.12` (`SkeletonPackage::VENUSIAN`)[^skeleton][^enums-test] |
 
 `.gitattributes` marks `/tests`, `/phpunit.xml`, `/.github`, `/.okf`, `/AGENTS.md`, `/CHANGELOG.md` `export-ignore`. No `CHANGELOG.md` in the tree.
 
@@ -56,23 +56,24 @@ Does **not** require `venusian/framework`, `venusian/topside` or any adapter: th
 
 - Not a Voyager domain under `src/Voyager/*`. Framework architecture belongs in `venusian/framework` OKF.
 - Not the PsySH REPL. That is `venusian/probe` (`computer probe`).
-- Not the application skeleton. `new` installs `venusian/venusian:^0.11.4`.[^skeleton][^enums-test]
+- Not the application skeleton. `new` installs `venusian/venusian:^0.12`.[^skeleton][^enums-test]
 
 # Key files
 
 | Path | Role |
 |------|------|
-| `bin/venusian` | Console entry (`Application` 0.11.1 + four commands); version equals `composer.json` (`BinaryTest`) |
+| `bin/venusian` | Console entry (`Application` 0.12.0 + four commands); version equals `composer.json` (`BinaryTest`) |
 | `src/Console/Application.php` | `doRun` → Packagist self-update offer |
 | `src/Console/Commands/` | `new`, `install:ext`, `install:toolkit-ext`, `install:sdk` |
 | `src/Workflows/NewApplication/` | `NewApplicationFlow` and its nodes |
-| `src/Workflows/Extensions/` | `ExtensionsFlow` and its six nodes |
-| `src/Workflows/Topside/` | Topside and toolkit SDK nodes |
+| `src/Workflows/Extensions/` | `ExtensionsFlow` and its ten nodes |
+| `src/Workflows/Topside/` | `TopsideFlow`: Topside and toolkit SDK nodes |
+| `src/Workflows/Scrapyard/` | `ScrapyardFlow`: ScrapyardIO and its adapter |
 | `src/Tools/` | `ToolCommands`: command classes of installed `venusian-tool` packages |
-| `src/Enums/` | Skeleton, Topside, build, extensions, toolkits, PIE, installer package, release channel |
+| `src/Enums/` | Skeleton, Topside and its presentation modes, build, extensions, toolkits, video packages, install routes and package sources, ScrapyardIO and its adapters, PIE, installer package, release channel |
 | `src/Host.php` | The machine and the running PHP binary |
 | `src/Prompts/` | `ChecklistPrompt`: multi-select with disabled rows |
-| `tests/` | Pest v4 specs (`pestphp/pest` `^4` in `require-dev`) |
+| `tests/` | Pest v5 specs (`pestphp/pest` `^5` in `require-dev`) |
 
 # Tree (measured 2026-11-28)
 

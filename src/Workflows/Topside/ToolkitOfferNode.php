@@ -7,7 +7,7 @@ use function Laravel\Prompts\confirm;
 
 /**
  * Asks whether to install toolkit SDKs: a toolkit's PHP extension and its
- * jovian/venusian- adapter.
+ * jovian/topside- adapter.
  */
 class ToolkitOfferNode extends Node
 {
@@ -27,7 +27,7 @@ class ToolkitOfferNode extends Node
 
         $accepted = confirm(
             label: 'Install toolkit SDKs?',
-            hint: 'Each is a PHP extension, built by PIE, and its jovian/venusian- adapter.',
+            hint: 'Each is a PHP extension, built by PIE, and its jovian/topside- adapter.',
         );
 
         return $accepted ? null : 'Declined.';
